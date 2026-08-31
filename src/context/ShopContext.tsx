@@ -20,7 +20,11 @@ import { IntentToProductFilter } from '../adapters/IntentToProductFilter';
 import { hybridSearchEngine } from '../services/search/HybridSearchEngine';
 import { userTasteProfileService } from '../services/profile/UserTasteProfileService';
 import { shoppingAgentGraph } from '../agents/graph/ShoppingAgentGraph';
-import { extractIntentFromQuery, rankProductsWithAI } from '../services/mockAiService';
+import { cartService } from '../services/cart/CartService';
+import { CanonicalAgentResult } from '../types/agent';
+import { VisualProductFeatures } from '../types/multimodal';
+import { multimodalSearchEngine } from '../services/search/MultimodalSearchEngine';
+import { CATALOG_PRICE_CEILING } from '../services/taxonomy/TaxonomyNormalizer';
 import confetti from 'canvas-confetti';
 
 interface ShopContextType {
@@ -65,6 +69,10 @@ interface ShopContextType {
   agentResponse: string | null;
   suggestedFollowUps: string[];
 
+  // Visual Search
+  activeVisualFeatures: VisualProductFeatures | null;
+  removeVisualConstraint: (field: 'category' | 'color' | 'style', value?: string) => Promise<void>;
+
   // Search & Filters
   filters: FilterState;
   setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
@@ -75,7 +83,15 @@ interface ShopContextType {
   intentLoadingStep: string;
   aiExplanation: string | null;
   removeIntentConstraint: (field: IntentField, value?: string) => Promise<void>;
-  applyNaturalLanguageSearch: (query: string) => Promise<void>;
+  applyNaturalLanguageSearch: (query: string, options?: { imageInput?: string }) => Promise<void>;
+  executeAgentQuery: (
+    query: string,
+    options?: {
+      imageInput?: string;
+      selectedProduct?: Product | null;
+      directAction?: string;
+    }
+  ) => Promise<CanonicalAgentResult>;
   setSearchQuery: (query: string) => void;
 
   // Toasts
@@ -92,7 +108,7 @@ interface ShopContextType {
 
 const defaultFilters: FilterState = {
   categories: [],
-  priceRange: [0, 25000],
+  priceRange: [0, 150000],
   colors: [],
   sizes: [],
   occasions: [],
@@ -120,6 +136,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [filters, setFilters] = useState<FilterState>(defaultFilters);
   const [activeIntent, setActiveIntent] = useState<IntentExtraction | null>(null);
   const [currentShoppingIntent, setCurrentShoppingIntent] = useState<ShoppingIntent | null>(null);
+  const [activeVisualFeatures, setActiveVisualFeatures] = useState<VisualProductFeatures | null>(null);
   const [isUnderstandingIntent, setIsUnderstandingIntent] = useState(false);
   const [intentLoadingStep, setIntentLoadingStep] = useState<string>('');
   const [aiExplanation, setAiExplanation] = useState<string | null>(null);
@@ -146,24 +163,15 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         hybridSearchEngine.ensureCatalogIndexed(rawProducts).catch(console.warn);
 
         const initialQuery = 'waterproof stylish coastal wedding under 8000 blue size M';
-        const initialIntent = extractIntentFromQuery(initialQuery);
-        const { intent: shoppingIntent } = await shoppingIntentService.understandIntent(initialQuery);
+        const graphResult = await shoppingAgentGraph.execute(initialQuery);
+        const ranked = graphResult.state.validInventoryProducts;
 
-        const hybridResults = await hybridSearchEngine.search(initialQuery, {
-          intent: shoppingIntent,
-          hardFilterCriteria: IntentToProductFilter.convert(shoppingIntent)
-        });
-
-        const ranked =
-          hybridResults.length > 0
-            ? hybridResults.map(r => r.product)
-            : rankProductsWithAI(rawProducts, initialIntent);
-
-        setProducts(ranked);
+        setProducts(ranked.length > 0 ? ranked : rawProducts);
         setCategories(rawCats);
-        setActiveIntent(initialIntent);
-        setCurrentShoppingIntent(shoppingIntent);
-        setAiExplanation(shoppingIntent.explanation || null);
+        if (graphResult.state.intent) {
+          setCurrentShoppingIntent(graphResult.state.intent);
+          setAiExplanation(graphResult.state.intent.explanation || null);
+        }
       } catch (err) {
         console.error('Failed to load product catalog:', err);
       } finally {
@@ -464,48 +472,83 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   }, [addToast]);
 
-  // Phase 7: LangGraph Agentic Shopping Orchestration
-  const applyNaturalLanguageSearch = useCallback(
-    async (query: string) => {
-      if (!query.trim()) return;
+  // Unified ShoppingAgentGraph Orchestration (Single Source of Truth)
+  const executeAgentQuery = useCallback(
+    async (
+      query: string,
+      options?: {
+        imageInput?: string;
+        selectedProduct?: Product | null;
+        directAction?: string;
+      }
+    ): Promise<CanonicalAgentResult> => {
+      if (!query.trim()) {
+        throw new Error('Query cannot be empty');
+      }
 
       setIsUnderstandingIntent(true);
       userTasteProfileService.recordEvent('SEARCH', undefined, { searchQuery: query });
       setUserProfile(userTasteProfileService.getProfile());
 
       try {
-        setIntentLoadingStep('✦ Understanding your request...');
-        await new Promise(r => setTimeout(r, 120));
+        setIntentLoadingStep('✦ Orchestrating Shopping Agent...');
 
-        setIntentLoadingStep('✦ Validating constraints & retrieving candidates...');
-
-        // Execute LangGraph Agent State Machine
+        const activeSelected = options?.selectedProduct !== undefined ? options.selectedProduct : selectedProduct;
         const graphResult = await shoppingAgentGraph.execute(query, {
           sessionHistory,
-          userProfile: userTasteProfileService.getProfile()
+          userProfile: userTasteProfileService.getProfile(),
+          imageInput: options?.imageInput,
+          selectedProduct: activeSelected,
+          currentProducts: products
         });
 
-        const { state } = graphResult;
+        const { state, result } = graphResult;
         setAgentExecutionTrace(state.executionTrace);
         setAgentResponse(state.response || null);
         setSuggestedFollowUps(state.suggestedFollowUps || []);
 
+        if (state.selectedProduct) {
+          setSelectedProduct(state.selectedProduct);
+        }
+
         if (state.intent) {
           setCurrentShoppingIntent(state.intent);
           setAiExplanation(state.intent.explanation || null);
-          setSessionHistory(prev => [
-            ...prev.slice(-4),
-            { query, intent: state.intent || undefined, timestamp: Date.now() }
-          ]);
         }
 
+        // Synchronize cart state if cart operations occurred
+        if (state.cartAction) {
+          const updatedItems = cartService.getItems();
+          setCart(updatedItems);
+          if (state.cartAction.action === 'VIEW_CART') {
+            setIsCartOpen(true);
+          }
+        }
+
+        // Update discovery products if valid products returned
         if (state.validInventoryProducts && state.validInventoryProducts.length > 0) {
           setProducts(state.validInventoryProducts);
-        } else if (state.clarificationNeeded) {
-          // Keep previous catalog view or reset to empty
-        } else {
+        } else if (
+          !state.clarificationNeeded &&
+          !state.cartAction &&
+          result.action?.type !== 'OPEN_STUDIO' &&
+          result.action?.type !== 'SELECT_PRODUCT'
+        ) {
           setProducts([]);
         }
+
+        // Update session history
+        const effectiveSelectedId = (state.selectedProduct || activeSelected)?.productId;
+        setSessionHistory(prev => [
+          ...prev.slice(-6),
+          {
+            query,
+            intent: state.intent || undefined,
+            timestamp: Date.now(),
+            selectedProductId: effectiveSelectedId,
+            candidateProductIds: state.validInventoryProducts.map(p => p.productId)
+          }
+        ]);
 
         // Synchronize active filters
         if (state.intent) {
@@ -517,15 +560,12 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
               state.intent?.requirements.includes('waterproof') ||
               state.intent?.features.includes('waterproof') ||
               false,
-            priceRange: [state.intent?.minPrice || 0, state.intent?.maxPrice || 25000],
+            priceRange: [state.intent?.minPrice || 0, state.intent?.maxPrice || CATALOG_PRICE_CEILING],
             colors: state.intent?.color?.length ? state.intent.color : [],
             sizes: state.intent?.size?.length ? state.intent.size : [],
             occasions: state.intent?.occasion?.length ? state.intent.occasion : []
           }));
         }
-
-        setActiveTab('search');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
 
         if (state.clarificationNeeded) {
           addToast({
@@ -533,19 +573,25 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
             title: 'Clarification Needed',
             message: state.clarificationQuestion || 'Please tell us more about what you need.'
           });
-        } else if (state.validInventoryProducts.length === 0) {
+        } else if (state.cartAction?.action === 'ADD_TO_CART' && state.targetSku) {
           addToast({
-            type: 'info',
-            title: 'No Matching Pieces Found',
-            message: 'All constraints strictly validated. 0 items matched.'
+            type: 'success',
+            title: 'Added to Bag',
+            message: `Added SKU ${state.targetSku} to your shopping bag.`
           });
-        } else {
+        } else if (result.action?.type === 'OPEN_STUDIO' && state.selectedProduct) {
           addToast({
             type: 'ai',
-            title: `Orchestrated ${state.validInventoryProducts.length} Matches`,
-            message: `Validated inventory & personalized taste in ${state.totalDurationMs}ms.`
+            title: 'Product Studio Ready',
+            message: `Loaded ${state.selectedProduct.name} for 360° inspection.`
           });
         }
+
+        if (result.visualFeatures) {
+          setActiveVisualFeatures(result.visualFeatures);
+        }
+
+        return result;
       } catch (err: any) {
         console.error('Failed to execute shopping agent graph:', err);
         addToast({
@@ -553,12 +599,26 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
           title: 'Search Notice',
           message: 'Agent encountered an issue. Standard catalog search applied.'
         });
+        throw err;
       } finally {
         setIsUnderstandingIntent(false);
         setIntentLoadingStep('');
       }
     },
-    [sessionHistory, addToast]
+    [sessionHistory, selectedProduct, products, addToast]
+  );
+
+  const applyNaturalLanguageSearch = useCallback(
+    async (query: string, options?: { imageInput?: string }) => {
+      try {
+        await executeAgentQuery(query, { imageInput: options?.imageInput });
+        setActiveTab('search');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        console.error('Search failed:', err);
+      }
+    },
+    [executeAgentQuery]
   );
 
   // Editable Intent Chips Handler with Agent Re-Execution
@@ -593,7 +653,7 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         waterproofOnly:
           updatedIntent.requirements.includes('waterproof') ||
           updatedIntent.features.includes('waterproof'),
-        priceRange: [updatedIntent.minPrice || 0, updatedIntent.maxPrice || 25000],
+        priceRange: [updatedIntent.minPrice || 0, updatedIntent.maxPrice || CATALOG_PRICE_CEILING],
         colors: updatedIntent.color.length > 0 ? updatedIntent.color : [],
         sizes: updatedIntent.size.length > 0 ? updatedIntent.size : [],
         occasions: updatedIntent.occasion.length > 0 ? updatedIntent.occasion : []
@@ -608,6 +668,45 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [currentShoppingIntent, addToast]
   );
 
+  const removeVisualConstraint = useCallback(
+    async (field: 'category' | 'color' | 'style', value?: string) => {
+      if (!activeVisualFeatures) return;
+      const currentColors = activeVisualFeatures.colors || [];
+      const currentStyles = activeVisualFeatures.style || [];
+      const updatedFeatures: VisualProductFeatures = {
+        ...activeVisualFeatures,
+        colors: field === 'color' && value
+          ? currentColors.filter((c: string) => c.toLowerCase() !== value.toLowerCase())
+          : currentColors,
+        style: field === 'style' && value
+          ? currentStyles.filter((s: string) => s.toLowerCase() !== value.toLowerCase())
+          : currentStyles,
+        category: field === 'category' ? undefined : activeVisualFeatures.category
+      };
+      setActiveVisualFeatures(updatedFeatures);
+
+      const hardCriteria = currentShoppingIntent ? IntentToProductFilter.convert(currentShoppingIntent) : {};
+      if (field === 'color' && value && hardCriteria.colors) {
+        hardCriteria.colors = hardCriteria.colors.filter((c: string) => c.toLowerCase() !== value.toLowerCase());
+      }
+
+      const visualResults = await multimodalSearchEngine.search(updatedFeatures, {
+        intent: currentShoppingIntent || undefined,
+        hardFilterCriteria: hardCriteria
+      });
+
+      const updatedProducts = visualResults.map((r: any) => r.product);
+      setProducts(updatedProducts);
+
+      addToast({
+        type: 'info',
+        title: 'Visual Signal Refined',
+        message: `Removed ${field} ${value || ''} visual signal. Showing ${updatedProducts.length} matching pieces.`
+      });
+    },
+    [activeVisualFeatures, currentShoppingIntent, addToast]
+  );
+
   const setSearchQuery = useCallback((query: string) => {
     setFilters(prev => ({ ...prev, searchQuery: query }));
   }, []);
@@ -615,10 +714,10 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const resetFilters = useCallback(async () => {
     setFilters(defaultFilters);
     const all = await productService.getProducts();
-    const ranked = rankProductsWithAI(all, extractIntentFromQuery(''));
-    setProducts(ranked);
+    setProducts(all);
     setActiveIntent(null);
     setCurrentShoppingIntent(null);
+    setActiveVisualFeatures(null);
     setAiExplanation(null);
     setSessionHistory([]);
     setAgentResponse(null);
@@ -786,8 +885,11 @@ export const ShopProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isUnderstandingIntent,
         intentLoadingStep,
         aiExplanation,
+        activeVisualFeatures,
+        removeVisualConstraint,
         removeIntentConstraint,
         applyNaturalLanguageSearch,
+        executeAgentQuery,
         setSearchQuery,
         toasts,
         addToast,

@@ -71,10 +71,15 @@ export const HeroSection: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-panel bg-slate-900/80 border border-slate-700/80 text-xs font-semibold text-slate-200 mb-6 shadow-sm"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-panel bg-slate-900/80 border border-indigo-500/30 text-xs font-semibold text-slate-200 mb-6 shadow-sm"
             >
               <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
-              <span>Next-Generation AI Personal Shopper</span>
+              <span className="text-cyan-300 font-mono">AURA</span>
+              <span className="text-slate-500">&bull;</span>
+              <span>Intelligent Discovery Agent</span>
+              <span className="px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-[10px] font-mono text-cyan-300">
+                1,168 Products
+              </span>
             </motion.div>
 
             {/* Main Headline */}
@@ -85,7 +90,7 @@ export const HeroSection: React.FC = () => {
               className="text-4xl sm:text-6xl lg:text-7xl font-black text-white font-display tracking-tight leading-[1.05] mb-5"
             >
               Shopping, <br />
-              <span className="ai-gradient-text">but smarter.</span>
+              <span className="ai-gradient-text">understood.</span>
             </motion.h1>
 
             {/* Subheadline */}
@@ -95,7 +100,7 @@ export const HeroSection: React.FC = () => {
               transition={{ delay: 0.2 }}
               className="text-base sm:text-lg text-slate-300 font-light max-w-xl leading-relaxed mb-8"
             >
-              Tell us what you're looking for. Our AI finds the pieces that fit your style.
+              Ask anything in natural language. From monsoon-proof rainwear to beach wedding tailoring, AURA discovers exactly what fits.
             </motion.p>
 
             {/* Large Conversational AI Search Component */}
@@ -126,7 +131,7 @@ export const HeroSection: React.FC = () => {
                     value={inputQuery}
                     onChange={e => setInputQuery(e.target.value)}
                     disabled={isUnderstandingIntent}
-                    placeholder="Try: waterproof jacket for a coastal wedding under ₹8,000..."
+                    placeholder="Tell me what you're looking for..."
                     className="w-full pl-3 pr-24 py-3.5 bg-transparent text-sm sm:text-base text-white placeholder-slate-400 focus:outline-none font-medium disabled:opacity-50"
                   />
 

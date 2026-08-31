@@ -1,8 +1,9 @@
-import { cartService } from '../services/cart/CartService';
+﻿import { cartService } from '../services/cart/CartService';
 import { mockERPAdapter } from '../services/erp/MockERPAdapter';
 import { erpService } from '../services/erp/ERPService';
 import { shoppingAgentGraph } from '../agents/graph/ShoppingAgentGraph';
 import { productRepository } from '../repositories/ProductRepository';
+import { MOCK_PRODUCTS_CATALOG } from '../data/mockProductCatalog';
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -18,12 +19,32 @@ async function runCartAgentTests() {
 
   cartService.clearCart();
 
+  const testShoe = MOCK_PRODUCTS_CATALOG.find(
+    p => p.category === 'Footwear' && p.stockStatus === 'IN_STOCK' && p.colors && p.colors.length > 0 && (p.availableSizes || p.sizes)
+  )!;
+  const testShoeId = testShoe.productId;
+  const testShoeColor = typeof testShoe.colors[0] === 'string' ? testShoe.colors[0] : testShoe.colors[0].name;
+  const testShoeSize = typeof (testShoe.availableSizes || testShoe.sizes)![0] === 'string'
+    ? (testShoe.availableSizes || testShoe.sizes)![0]
+    : ((testShoe.availableSizes || testShoe.sizes)![0] as any).size;
+
+  const testWatch = MOCK_PRODUCTS_CATALOG.find(
+    p => p.category === 'Lifestyle' && p.stockStatus === 'IN_STOCK' && p.colors && p.colors.length > 0
+  )!;
+  const testWatchId = testWatch.productId;
+  const testWatchColor = typeof testWatch.colors[0] === 'string' ? testWatch.colors[0] : testWatch.colors[0].name;
+  const testWatchSize = (testWatch.availableSizes || testWatch.sizes)
+    ? (typeof (testWatch.availableSizes || testWatch.sizes)![0] === 'string'
+        ? (testWatch.availableSizes || testWatch.sizes)![0]
+        : ((testWatch.availableSizes || testWatch.sizes)![0] as any).size)
+    : 'One Size';
+
   // -------------------------------------------------------------
   // TEST 1: Exact SKU Resolution
   // -------------------------------------------------------------
-  console.log('[TEST 1] Exact SKU Resolution: "Add AeroFlex Runner in black size 9"');
+  console.log(`[TEST 1] Exact SKU Resolution: "${testShoe.name}" in ${testShoeColor} size ${testShoeSize}`);
   {
-    const res = await cartService.resolveSKU('SHOE-001', 'Onyx Black', '9');
+    const res = await cartService.resolveSKU(testShoeId, testShoeColor, testShoeSize);
     assert(res.isAmbiguous === false, 'Exact variant must not be ambiguous');
     assert(res.sku !== undefined, 'SKU must be resolved');
     console.log(`  Resolved SKU: ${res.sku} | Product: "${res.product?.name}"`);
@@ -33,15 +54,15 @@ async function runCartAgentTests() {
   // -------------------------------------------------------------
   // TEST 2: Ambiguous Variant Clarification
   // -------------------------------------------------------------
-  console.log('[TEST 2] Ambiguous Variant Clarification: "Add AeroFlex Runner" without size');
+  console.log(`[TEST 2] Ambiguous Variant Clarification: "${testShoe.name}" without size`);
   {
-    const res = await cartService.resolveSKU('SHOE-001', 'Onyx Black');
+    const res = await cartService.resolveSKU(testShoeId, testShoeColor);
     assert(res.isAmbiguous === true, 'Missing size must trigger ambiguity');
     assert(res.availableSizes.length > 0, 'Must return available sizes');
     console.log(`  Ambiguity Message: "${res.message}"`);
     console.log(`  Available Sizes: ${res.availableSizes.join(', ')}`);
 
-    const graphRes = await shoppingAgentGraph.execute('Add SHOE-001 in black');
+    const graphRes = await shoppingAgentGraph.execute(`Add ${testShoeId} in ${testShoeColor}`);
     assert(Boolean(graphRes.state.clarificationNeeded), 'Graph must route to clarification');
     console.log(`  Graph Clarification Response: "${graphRes.state.response}"`);
     console.log('  ✅ TEST 2 PASSED: Ambiguous variant routed to clarification.\n');
@@ -52,8 +73,8 @@ async function runCartAgentTests() {
   // -------------------------------------------------------------
   console.log('[TEST 3] Invalid Size Variant Rejection');
   {
-    const res = await cartService.resolveSKU('SHOE-001', 'Onyx Black', '16');
-    assert(res.sku === undefined, 'Invalid size 16 must not resolve to a SKU');
+    const res = await cartService.resolveSKU(testShoeId, testShoeColor, '999');
+    assert(res.sku === undefined, 'Invalid size 999 must not resolve to a SKU');
     console.log(`  Rejection Message: "${res.message}"`);
     console.log('  ✅ TEST 3 PASSED: Invalid size safely rejected.\n');
   }
@@ -63,16 +84,19 @@ async function runCartAgentTests() {
   // -------------------------------------------------------------
   console.log('[TEST 4] Out-of-Stock SKU Validation');
   {
-    mockERPAdapter.setStockOverride('SHOE-004', 0);
+    const resolved = await cartService.resolveSKU(testShoeId, testShoeColor, testShoeSize);
+    const skuCode = resolved.sku!;
+
+    mockERPAdapter.setStockOverride(testShoeId, 0);
     erpService.clearCache();
 
-    const val = await cartService.validateItemAddition('SHOE-004', 'SHOE-004-BLK-9', 1);
+    const val = await cartService.validateItemAddition(testShoeId, skuCode, 1);
     assert(val.isValid === false, 'Out of stock SKU must be invalid');
     assert(val.code === 'OUT_OF_STOCK', 'Code must be OUT_OF_STOCK');
     console.log(`  Validation Code: ${val.code} | Message: "${val.message}"`);
 
     // Restore stock
-    mockERPAdapter.setStockOverride('SHOE-004', 18);
+    mockERPAdapter.setStockOverride(testShoeId, 18);
     erpService.clearCache();
     console.log('  ✅ TEST 4 PASSED: Out-of-stock SKU blocked from cart.\n');
   }
@@ -82,8 +106,11 @@ async function runCartAgentTests() {
   // -------------------------------------------------------------
   console.log('[TEST 5] Quantity Exceeds Available Inventory');
   {
-    const val = await cartService.validateItemAddition('SHOE-001', 'SHOE-001-ONY-9', 500);
-    assert(val.isValid === false, '500 units exceeds inventory');
+    const resolved = await cartService.resolveSKU(testShoeId, testShoeColor, testShoeSize);
+    const skuCode = resolved.sku!;
+
+    const val = await cartService.validateItemAddition(testShoeId, skuCode, 50000);
+    assert(val.isValid === false, '50000 units exceeds inventory');
     assert(val.code === 'QUANTITY_EXCEEDED', 'Code must be QUANTITY_EXCEEDED');
     console.log(`  Validation Message: "${val.message}" | Available: ${val.availableQuantity}`);
     console.log('  ✅ TEST 5 PASSED: Excess quantity prompt returned.\n');
@@ -94,18 +121,22 @@ async function runCartAgentTests() {
   // -------------------------------------------------------------
   console.log('[TEST 6] ERP Authoritative Price Change Detection');
   {
-    // Catalog requested price: 6999, but ERP is set to 7999
-    mockERPAdapter.setPriceOverride('SHOE-001', 7999);
+    const resolved = await cartService.resolveSKU(testShoeId, testShoeColor, testShoeSize);
+    const skuCode = resolved.sku!;
+    const originalPrice = testShoe.price;
+
+    // Catalog requested price: originalPrice, but ERP is set to originalPrice + 1000
+    mockERPAdapter.setPriceOverride(testShoeId, originalPrice + 1000);
     erpService.clearCache();
 
-    const val = await cartService.validateItemAddition('SHOE-001', 'SHOE-001-ONY-9', 1, 6999);
+    const val = await cartService.validateItemAddition(testShoeId, skuCode, 1, originalPrice);
     assert(val.isValid === false, 'Price mismatch must trigger confirmation');
     assert(val.code === 'PRICE_CHANGED', 'Code must be PRICE_CHANGED');
-    assert(val.oldPrice === 6999 && val.newPrice === 7999, 'Must report old and new price');
+    assert(val.oldPrice === originalPrice && val.newPrice === originalPrice + 1000, 'Must report old and new price');
     console.log(`  Price Change Message: "${val.message}"`);
 
     // Restore price
-    mockERPAdapter.setPriceOverride('SHOE-001', 6999);
+    mockERPAdapter.setPriceOverride(testShoeId, originalPrice);
     erpService.clearCache();
     console.log('  ✅ TEST 6 PASSED: Price change confirmation triggered.\n');
   }
@@ -116,11 +147,14 @@ async function runCartAgentTests() {
   console.log('[TEST 7] Cart Pricing & Arithmetic');
   {
     cartService.clearCart();
-    const p1 = (await productRepository.getById('SHOE-001'))!;
-    const p2 = (await productRepository.getById('WATC-005'))!;
+    const p1 = (await productRepository.getById(testShoeId))!;
+    const p2 = (await productRepository.getById(testWatchId))!;
 
-    await cartService.addItem(p1, 'SHOE-001-ONY-9', '9', 'Onyx Black', 2);
-    await cartService.addItem(p2, 'WATC-005-TIT-ONE', 'One Size', 'Titanium', 1);
+    const res1 = await cartService.resolveSKU(testShoeId, testShoeColor, testShoeSize);
+    const res2 = await cartService.resolveSKU(testWatchId, testWatchColor, testWatchSize);
+
+    await cartService.addItem(p1, res1.sku!, testShoeSize, testShoeColor, 2);
+    await cartService.addItem(p2, res2.sku!, testWatchSize, testWatchColor, 1);
 
     const summary = cartService.getCartSummary();
     console.log(`  Items Count: ${summary.itemCount}`);
@@ -141,12 +175,16 @@ async function runCartAgentTests() {
   // -------------------------------------------------------------
   console.log('[TEST 8] Multi-Item Modification & Item Removal');
   {
-    const initialCount = cartService.getItems().length;
-    cartService.updateQuantity('SHOE-001-ONY-9', 1);
-    assert(cartService.getItems().find(i => i.sku === 'SHOE-001-ONY-9')?.quantity === 1, 'Quantity updated to 1');
+    const items = cartService.getItems();
+    const sku1 = items[0].sku;
+    const sku2 = items[1].sku;
 
-    cartService.removeItem('WATC-005-TIT-ONE');
-    assert(cartService.getItems().length === initialCount - 1, 'Watch item removed');
+    const initialCount = items.length;
+    cartService.updateQuantity(sku1, 1);
+    assert(cartService.getItems().find(i => i.sku === sku1)?.quantity === 1, 'Quantity updated to 1');
+
+    cartService.removeItem(sku2);
+    assert(cartService.getItems().length === initialCount - 1, 'Second item removed');
     console.log('  ✅ TEST 8 PASSED: Item quantity updated and item removed.\n');
   }
 
@@ -155,9 +193,10 @@ async function runCartAgentTests() {
   // -------------------------------------------------------------
   console.log('[TEST 9] Hyderabad Regional Warehouse Routing');
   {
+    const res = await cartService.resolveSKU(testShoeId, testShoeColor, testShoeSize);
     const val = await cartService.validateItemAddition(
-      'SHOE-001',
-      'SHOE-001-ONY-9',
+      testShoeId,
+      res.sku!,
       1,
       undefined,
       'Hyderabad'
@@ -203,15 +242,19 @@ async function runCartAgentTests() {
   // TEST 12: ERP Price Override Safety
   console.log('[TEST 12 - REGRESSION] ERP Authoritative Price Override on Search');
   {
-    mockERPAdapter.setPriceOverride('SHOE-002', 8499);
+    const under8k = MOCK_PRODUCTS_CATALOG.find(p => p.category === 'Footwear' && p.price < 8000 && p.price > 4000)!;
+    const tId = under8k.productId;
+    const origPrice = under8k.price;
+
+    mockERPAdapter.setPriceOverride(tId, 9499);
     erpService.clearCache();
 
-    const res = await shoppingAgentGraph.execute('waterproof formal shoes under ₹8000');
+    const res = await shoppingAgentGraph.execute('blue waterproof shoes under ₹8000');
     assert(
-      !res.state.validInventoryProducts.some(p => p.productId === 'SHOE-002'),
-      'SHOE-002 must be excluded by ERP price'
+      !res.state.validInventoryProducts.some(p => p.productId === tId),
+      `${tId} must be excluded by ERP price`
     );
-    mockERPAdapter.setPriceOverride('SHOE-002', 7499);
+    mockERPAdapter.setPriceOverride(tId, origPrice);
     erpService.clearCache();
     console.log('  ✅ TEST 12 PASSED: ERP price override enforced.\n');
   }
@@ -222,7 +265,7 @@ async function runCartAgentTests() {
     const res = await shoppingAgentGraph.execute('blue waterproof shoes under ₹8000');
     assert(res.state.validInventoryProducts.length > 0, 'Expected results');
     res.state.validInventoryProducts.forEach(p => {
-      assert(p.category.toLowerCase() === 'shoes', 'Must be shoes');
+      assert(p.category.toLowerCase() === 'footwear', 'Must be footwear');
       assert(p.price <= 8000, 'Must be <= 8000');
     });
     console.log('  ✅ TEST 13 PASSED: Hard constraints enforced.\n');

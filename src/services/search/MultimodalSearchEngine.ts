@@ -10,6 +10,7 @@ import { IntentToProductFilter } from '../../adapters/IntentToProductFilter';
 import { visualEmbeddingProvider } from '../embedding/VisualEmbeddingProvider';
 import { embeddingService } from '../embedding/EmbeddingService';
 import { vectorStore } from '../vector/VectorStore';
+import { taxonomyNormalizer } from '../taxonomy/TaxonomyNormalizer';
 
 export class MultimodalSearchEngine {
   private isVisualCatalogIndexed = false;
@@ -66,7 +67,14 @@ export class MultimodalSearchEngine {
 
     // If no explicit category was provided in text, constrain by visual category
     if (!criteria.category && visualFeatures.category) {
-      criteria.category = [visualFeatures.category];
+      const normCat = taxonomyNormalizer.normalize(visualFeatures.category);
+      if (normCat) {
+        criteria.category = [normCat];
+      }
+    } else if (criteria.category) {
+      criteria.category = criteria.category
+        .map(c => taxonomyNormalizer.normalize(c) || c)
+        .filter(Boolean) as string[];
     }
 
     // Deterministic Candidate Set from ProductRepository

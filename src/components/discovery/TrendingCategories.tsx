@@ -36,18 +36,20 @@ export const TrendingCategories: React.FC = () => {
         </div>
       </div>
 
-      {/* 6 Interactive 3D Category Cards Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-5 sm:gap-6">
+      {/* 10 Interactive 3D Category Cards Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 sm:gap-6">
         {displayCategories.map((cat: any, idx) => (
           <CategoryCard3D
             key={cat.id}
             category={{
               id: cat.id,
               name: cat.name,
-              tag: cat.tag || cat.name,
+              tag: cat.name,
               description: cat.description,
               image: cat.image,
-              itemCount: cat.productCount || cat.itemCount || 16
+              featured: cat.featured ?? true,
+              productCount: cat.productCount || cat.itemCount || 100,
+              itemCount: cat.itemCount || cat.productCount || 100
             }}
             index={idx}
             onSelect={handleSelectCategory}

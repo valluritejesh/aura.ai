@@ -6,14 +6,10 @@ export * from './userProfile';
 export * from './multimodal';
 export * from './erp';
 export * from './cart';
+export * from './agent';
 import { Product, ProductFilterCriteria, ProductSortOption } from './product';
 import { ShoppingIntent } from './intent';
-import { HybridSearchResult } from './search';
-import { RankedProduct, RankingConfig } from './ranking';
-import { UserTasteProfile, UserBehaviorEvent } from './userProfile';
-import { ImageSearchInput, VisualProductFeatures, MultimodalShoppingIntent } from './multimodal';
-import { ERPProduct, ERPSKU, ERPInventory, ERPWarehouse, ERPPrice, ERPAvailability } from './erp';
-import { CartItem, CartPricing, CartSummary, CartActionType, CartActionIntent, OrderPreview } from './cart';
+import { CanonicalAgentResult, AgentUIAction, ExtractedEntitiesSummary } from './agent';
 
 export interface IntentExtraction {
   rawQuery: string;
@@ -61,7 +57,12 @@ export interface ChatMessage {
   shoppingIntent?: ShoppingIntent;
   reasoningSteps?: string[];
   recommendedProductIds?: string[];
+  products?: Product[];
   suggestedFollowUps?: string[];
+  clarificationOptions?: string[];
+  uiAction?: AgentUIAction;
+  extractedEntities?: ExtractedEntitiesSummary;
+  agentResult?: CanonicalAgentResult;
   imageUrl?: string;
 }
 

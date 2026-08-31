@@ -20,7 +20,7 @@ export async function validateIntentNode(state: ShoppingAgentState): Promise<Par
       intent.color.length === 0 &&
       !intent.maxPrice;
 
-    if (isVague && (intent.confidence < 0.50 || /^(something good|show me something|find stuff|anything)$/i.test(state.query.trim()))) {
+    if (isVague && (intent.confidence < 0.50 || /^(something|something good|i need something|show me something|show me stuff|find stuff|find something|anything)$/i.test(state.query.trim()))) {
       needsClarification = true;
       clarificationQuestion =
         'What type of product or occasion are you shopping for? (e.g., waterproof shoes, formal wedding blazer, smart watch)';

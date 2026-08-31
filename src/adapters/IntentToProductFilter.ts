@@ -1,5 +1,6 @@
 import { ShoppingIntent, IntentField } from '../types/intent';
 import { ProductFilterCriteria } from '../types/product';
+import { taxonomyNormalizer, CATALOG_PRICE_FLOOR, CATALOG_PRICE_CEILING } from '../services/taxonomy/TaxonomyNormalizer';
 
 export class IntentToProductFilter {
   /**
@@ -9,14 +10,19 @@ export class IntentToProductFilter {
   static convert(intent: ShoppingIntent): ProductFilterCriteria {
     const criteria: ProductFilterCriteria = {};
 
-    // Category
+    // Category Normalization
     if (intent.category) {
-      criteria.category = [intent.category];
+      const normCat = taxonomyNormalizer.normalizeCategory(intent.category) || intent.category;
+      criteria.category = [normCat];
     }
 
-    // Subcategory
+    // Subcategory Normalization
     if (intent.subcategory) {
-      criteria.subcategory = [intent.subcategory];
+      const subRes = taxonomyNormalizer.normalizeSubcategory(intent.subcategory, intent.category);
+      criteria.subcategory = [subRes.canonicalSubcategory || intent.subcategory];
+      if (!criteria.category && subRes.canonicalCategory) {
+        criteria.category = [subRes.canonicalCategory];
+      }
     }
 
     // Brand
@@ -24,10 +30,10 @@ export class IntentToProductFilter {
       criteria.brand = [...intent.brand];
     }
 
-    // Price Bounds
+    // Price Bounds: Default max ceiling is the full catalog limit (150,000) rather than 25,000
     if (intent.minPrice !== null || intent.maxPrice !== null) {
-      const min = intent.minPrice !== null ? intent.minPrice : 0;
-      const max = intent.maxPrice !== null ? intent.maxPrice : 25000;
+      const min = intent.minPrice !== null && intent.minPrice !== undefined ? Math.max(0, intent.minPrice) : CATALOG_PRICE_FLOOR;
+      const max = intent.maxPrice !== null && intent.maxPrice !== undefined ? intent.maxPrice : CATALOG_PRICE_CEILING;
       criteria.priceRange = [min, max];
     }
 

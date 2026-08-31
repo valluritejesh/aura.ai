@@ -35,7 +35,7 @@ async function runMultimodalTests() {
     assert(state.inputMode === 'IMAGE', 'Must classify input as IMAGE mode');
     assert(state.validInventoryProducts.length > 0, 'Expected matching shoe products');
     state.validInventoryProducts.forEach(p => {
-      assert(p.category.toLowerCase() === 'shoes', `Must be shoes, got ${p.category}`);
+      assert(p.category.toLowerCase() === 'footwear', `Must be footwear, got ${p.category}`);
       console.log(`    [${p.productId}] "${p.name}" | Score: ${p.aiScore}% | Reasons: ${JSON.stringify(p.matchReasons)}`);
     });
 
@@ -58,7 +58,7 @@ async function runMultimodalTests() {
     assert(state.inputMode === 'IMAGE', 'Must classify input as IMAGE mode');
     assert(state.validInventoryProducts.length > 0, 'Expected matching watch products');
     state.validInventoryProducts.forEach(p => {
-      assert(p.category.toLowerCase() === 'watches', `Must be watches only, got ${p.category}`);
+      assert(p.category.toLowerCase() === 'lifestyle', `Must be lifestyle only, got ${p.category}`);
       console.log(`    [${p.productId}] "${p.name}" | Score: ${p.aiScore}%`);
     });
 
@@ -83,7 +83,7 @@ async function runMultimodalTests() {
     assert(state.validInventoryProducts.length > 0, 'Expected matching products');
 
     state.validInventoryProducts.forEach(p => {
-      assert(p.category.toLowerCase() === 'shoes', `Must be shoes, got ${p.category}`);
+      assert(p.category.toLowerCase() === 'footwear', `Must be footwear, got ${p.category}`);
       assert(p.price <= 5000, `Must be <= 5000, got ${p.price}`);
       assert(
         p.colors.some(c => (typeof c === 'string' ? c : c.name).toLowerCase().includes('black') || (typeof c === 'string' ? c : c.name).toLowerCase().includes('charcoal') || (typeof c === 'string' ? c : c.name).toLowerCase().includes('onyx')),
@@ -120,12 +120,12 @@ async function runMultimodalTests() {
   console.log('[TEST 5] Unmatchable Price Constraint on Image Search');
   {
     const watchImageMock = 'data:image/jpeg;base64,mock_watch_chronograph_sapphire';
-    const query = 'under ₹1000'; // All watches in catalog are >= ₹3999
+    const query = 'under ₹500'; // All items in catalog are >= ₹699
     const result = await shoppingAgentGraph.execute(query, { imageInput: watchImageMock });
     const { state } = result;
 
     console.log(`  Returned Products Count: ${state.validInventoryProducts.length}`);
-    assert(state.validInventoryProducts.length === 0, 'No watches under ₹1000');
+    assert(state.validInventoryProducts.length === 0, 'No products under ₹500');
     assert(state.executionTrace.some(t => t.node === 'noResultsResponse'), 'Must route to noResultsResponse');
 
     console.log('  ✅ TEST 5 PASSED: Handled empty candidate set gracefully.\n');

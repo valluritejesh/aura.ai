@@ -1,6 +1,23 @@
 export type StockStatus = 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
 
-export type ProductCategory = 'Fashion' | 'Travel' | 'Fitness' | 'Watches' | 'Shoes' | 'Accessories';
+export type ProductCategory =
+  | 'Fashion'
+  | 'Footwear'
+  | 'Bags & Accessories'
+  | 'Electronics'
+  | 'Travel & Outdoor'
+  | 'Sports & Fitness'
+  | 'Home'
+  | 'Beauty & Grooming'
+  | 'Gaming'
+  | 'Lifestyle'
+  // Legacy aliases for backward compatibility
+  | 'Travel'
+  | 'Fitness'
+  | 'Watches'
+  | 'Shoes'
+  | 'Accessories'
+  | string;
 
 export type ProductSortOption =
   | 'best_match'
@@ -24,6 +41,13 @@ export interface ProductSizeOption {
   quantity?: number;
 }
 
+export interface ProductSustainabilityInfo {
+  ecoFriendly?: boolean;
+  recycledPercentage?: number;
+  materialsNote?: string;
+  certifications?: string[];
+}
+
 export interface ProductAttributes {
   waterproof?: boolean;
   waterResistant?: boolean;
@@ -39,7 +63,7 @@ export interface ProductAttributes {
   material?: string;
   occasion?: string[];
   style?: string[];
-  [key: string]: boolean | string | string[] | undefined;
+  [key: string]: boolean | string | string[] | number | undefined;
 }
 
 export interface MatchCriteriaBreakdown {
@@ -52,43 +76,65 @@ export interface MatchCriteriaBreakdown {
 }
 
 export interface Product {
-  // Required Phase 2 fields
+  // Core Identifiers
   productId: string;
+  id?: string;
+  sku: string;
+
+  // Taxonomy & Metadata
   name: string;
   brand: string;
-  category: ProductCategory | string;
+  category: ProductCategory;
   subcategory: string;
-  description: string;
+
+  // Descriptions
   shortDescription: string;
+  description: string;
+  semanticDescription?: string;
+  detailedDescription?: string;
+
+  // Pricing (INR)
   price: number;
   originalPrice: number;
   currency: 'INR' | string;
   discountPercentage: number;
+  discountPercent?: number;
+
+  // Media
   images: string[];
   thumbnail: string;
+
+  // Variations & Options
   colors: (string | ProductColorOption)[];
   sizes: (string | ProductSizeOption)[];
   availableSizes?: string[];
   material: string;
-  attributes: ProductAttributes;
+  materials?: string[];
+
+  // Rich Semantic Discovery Fields
+  style: string[];
+  occasion: string[];
+  occasions?: string[];
+  useCases?: string[];
+  weatherSuitability?: string[];
+  season?: string[] | string;
   features: string[];
   tags: string[];
-  occasion: string[];
-  style: string[];
+  searchKeywords?: string[];
   gender: 'Men' | 'Women' | 'Unisex';
+
+  // Quality, Stock & Popularity
   rating: number;
   reviewCount: number;
   inventory: number;
   stockStatus: StockStatus;
-  popularityScore: number;
-  createdAt: string;
-
-  // Compatibility aliases
-  id?: string;
-  discountPercent?: number;
-  inventoryStatus?: 'in_stock' | 'low_stock' | 'out_of_stock';
   inventoryCount?: number;
-  detailedDescription?: string;
+  inventoryStatus?: 'in_stock' | 'low_stock' | 'out_of_stock';
+  popularityScore: number;
+  sustainability?: ProductSustainabilityInfo | string;
+  sustainabilityInfo?: string;
+  attributes: ProductAttributes;
+  createdAt: string;
 
   // AI discovery fields
   aiScore?: number;

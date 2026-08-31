@@ -1,9 +1,9 @@
-import { hybridSearchEngine } from '../services/search/HybridSearchEngine';
+﻿import { hybridSearchEngine } from '../services/search/HybridSearchEngine';
 import { shoppingIntentService } from '../services/ai/ShoppingIntentService';
 import { userTasteProfileService } from '../services/profile/UserTasteProfileService';
-import { personalizationEngine } from '../services/personalization/PersonalizationEngine';
 import { productRepository } from '../repositories/ProductRepository';
 import { IntentToProductFilter } from '../adapters/IntentToProductFilter';
+import { MOCK_PRODUCTS_CATALOG } from '../data/mockProductCatalog';
 
 function assert(condition: boolean, message: string) {
   if (!condition) {
@@ -20,7 +20,7 @@ async function runPersonalizationTests() {
   await hybridSearchEngine.ensureCatalogIndexed();
 
   // -------------------------------------------------------------
-  // TEST 1: Cold Start (0 interactions -> 100% Global Ranking)
+  // TEST 1: Cold Start Test (New user with 0 interactions)
   // -------------------------------------------------------------
   console.log('[TEST 1] Cold Start Test (New user with 0 interactions)');
   {
@@ -30,8 +30,9 @@ async function runPersonalizationTests() {
 
     console.log(`  Total Interactions: ${profile.totalInteractions}`);
     console.log(`  Personalization Weight (α): ${weight * 100}%`);
-    assert(profile.totalInteractions === 0, 'Must have 0 interactions');
-    assert(weight === 0.0, 'Personalization weight must be 0.0 for cold start');
+
+    assert(profile.totalInteractions === 0, 'Cold start profile must have 0 interactions');
+    assert(weight === 0, 'Personalization weight must be 0 for cold start');
 
     const query = 'something stylish';
     const { intent } = await shoppingIntentService.understandIntent(query);
@@ -55,19 +56,18 @@ async function runPersonalizationTests() {
     const hardCriteria = IntentToProductFilter.convert(intent);
 
     // Setup USER A: Minimalist, Black, Premium Watches & Tailored Leather
-    console.log('\n  Setting up USER A (Minimalist shoes, Black products, Premium watches)...');
+    console.log('\n  Setting up USER A (Lifestyle Watches, Formal Tailored Leather)...');
     userTasteProfileService.resetProfile();
 
-    const pKrom = await productRepository.getById('SHOE-005'); // Krom Minimalist Leather Sneaker
-    const pChrono = await productRepository.getById('WATC-001'); // ChronoTitan GMT Sapphire Watch
-    const pTux = await productRepository.getById('FASH-008'); // AURA Evening Tuxedo Onyx Black
-    const pOxford = await productRepository.getById('SHOE-011'); // Sovereign Oxford
+    const watchProducts = MOCK_PRODUCTS_CATALOG.filter(p => p.category === 'Lifestyle').slice(0, 4);
+    const suitProducts = MOCK_PRODUCTS_CATALOG.filter(p => p.category === 'Fashion' && p.subcategory.includes('Suit')).slice(0, 2);
 
-    if (pKrom) userTasteProfileService.recordEvent('PRODUCT_ADD_TO_CART', pKrom);
-    if (pChrono) userTasteProfileService.recordEvent('PRODUCT_WISHLIST', pChrono);
-    if (pTux) userTasteProfileService.recordEvent('PRODUCT_PURCHASE', pTux);
-    if (pOxford) userTasteProfileService.recordEvent('PRODUCT_VIEW', pOxford);
-    if (pKrom) userTasteProfileService.recordEvent('PRODUCT_VIEW', pKrom);
+    for (const p of watchProducts) {
+      userTasteProfileService.recordEvent('PRODUCT_PURCHASE', p);
+    }
+    for (const p of suitProducts) {
+      userTasteProfileService.recordEvent('PRODUCT_ADD_TO_CART', p);
+    }
 
     const profileA = userTasteProfileService.getProfile();
     const weightA = userTasteProfileService.getPersonalizationWeight();
@@ -81,19 +81,19 @@ async function runPersonalizationTests() {
       console.log(`      ${idx + 1}. [${r.product.productId}] "${r.product.name}" (${r.product.category} / ${r.product.subcategory}) | Score: ${r.hybridScore} (${r.product.aiScore}%) | Reasons: ${JSON.stringify(r.matchReasons)}`);
     });
 
-    // Setup USER B: Sporty, Bright Colors, Fitness Apparel & Recovery
-    console.log('\n  Setting up USER B (Sporty shoes, Fitness apparel, Workout gear)...');
+    // Setup USER B: Sports & Fitness, Athletic, Workout Gear
+    console.log('\n  Setting up USER B (Sports & Fitness, Running, Yoga, Gym)...');
     userTasteProfileService.resetProfile();
 
-    const pRunner = await productRepository.getById('SHOE-001'); // AeroFlex Runner Nitro
-    const pTrainer = await productRepository.getById('SHOE-007'); // Quantum HyperKnit Training
-    const pSlide = await productRepository.getById('SHOE-013'); // AeroZero Recovery Slide
-    const pFitn = await productRepository.getById('FITN-001'); // Apex Sprint Aerobic Runner or Fitness gear
+    const sportProducts = MOCK_PRODUCTS_CATALOG.filter(p => p.category === 'Sports & Fitness').slice(0, 4);
+    const runningShoes = MOCK_PRODUCTS_CATALOG.filter(p => p.category === 'Footwear' && p.subcategory.includes('Running')).slice(0, 2);
 
-    if (pRunner) userTasteProfileService.recordEvent('PRODUCT_PURCHASE', pRunner);
-    if (pTrainer) userTasteProfileService.recordEvent('PRODUCT_ADD_TO_CART', pTrainer);
-    if (pSlide) userTasteProfileService.recordEvent('PRODUCT_WISHLIST', pSlide);
-    if (pFitn) userTasteProfileService.recordEvent('PRODUCT_VIEW', pFitn);
+    for (const p of sportProducts) {
+      userTasteProfileService.recordEvent('PRODUCT_PURCHASE', p);
+    }
+    for (const p of runningShoes) {
+      userTasteProfileService.recordEvent('PRODUCT_ADD_TO_CART', p);
+    }
 
     const profileB = userTasteProfileService.getProfile();
     const weightB = userTasteProfileService.getPersonalizationWeight();
@@ -108,7 +108,11 @@ async function runPersonalizationTests() {
     });
 
     // Verify divergence between User A and User B
-    assert(resultsA[0].productId !== resultsB[0].productId || resultsA[1].productId !== resultsB[1].productId, 'User A and User B must receive tailored personalized results');
+    assert(
+      resultsA[0].product.productId !== resultsB[0].product.productId ||
+      resultsA[1].product.productId !== resultsB[1].product.productId,
+      'User A and User B must receive tailored personalized results'
+    );
     console.log('\n  ✅ TEST 2 PASSED: User A and User B received distinct personalized recommendations aligned with their behavioral style profiles.\n');
   }
 
@@ -117,7 +121,6 @@ async function runPersonalizationTests() {
   // -------------------------------------------------------------
   console.log('[TEST 3 - HARD CONSTRAINT SAFETY] Query: "blue Nike shoes under ₹8000" on active User Profile');
   {
-    // User A is active (who has strong affinity for watches/black)
     const query = 'blue Nike shoes under ₹8000';
     const { intent } = await shoppingIntentService.understandIntent(query);
     const hardCriteria = IntentToProductFilter.convert(intent);
@@ -134,14 +137,14 @@ async function runPersonalizationTests() {
   console.log('[TEST 4] Negative Signals & Profile Reset');
   {
     userTasteProfileService.resetProfile();
-    const pBag = await productRepository.getById('TRAV-001');
-    if (pBag) {
-      userTasteProfileService.recordEvent('PRODUCT_WISHLIST', pBag);
-      userTasteProfileService.recordEvent('PRODUCT_REMOVE_FROM_WISHLIST', pBag);
+    const pTravel = MOCK_PRODUCTS_CATALOG.find(p => p.category === 'Travel & Outdoor')!;
+    if (pTravel) {
+      userTasteProfileService.recordEvent('PRODUCT_WISHLIST', pTravel);
+      userTasteProfileService.recordEvent('PRODUCT_REMOVE_FROM_WISHLIST', pTravel);
     }
     const profile = userTasteProfileService.getProfile();
     console.log(`  Negative Preferences: ${JSON.stringify(profile.negativePreferences)}`);
-    assert(profile.negativePreferences['Travel'] !== undefined || profile.totalInteractions === 2, 'Negative event recorded');
+    assert(profile.negativePreferences['Travel & Outdoor'] !== undefined || profile.totalInteractions === 2, 'Negative event recorded');
 
     // Test Reset
     userTasteProfileService.resetProfile();

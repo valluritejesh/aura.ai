@@ -58,10 +58,32 @@ export async function resolveCartActionNode(state: ShoppingAgentState): Promise<
     }
   }
 
-  // 5. Ordinal Index (for removals / modifications)
-  if (q.includes('first item') || q.includes('1st item')) targetIndex = 0;
-  else if (q.includes('second item') || q.includes('2nd item')) targetIndex = 1;
-  else if (q.includes('third item') || q.includes('3rd item')) targetIndex = 2;
+  // 5. Ordinal Index (for additions / removals / modifications)
+  if (
+    q.includes('first one') ||
+    q.includes('1st one') ||
+    q.includes('first item') ||
+    q.includes('1st item') ||
+    q.includes('the first')
+  ) {
+    targetIndex = 0;
+  } else if (
+    q.includes('second one') ||
+    q.includes('2nd one') ||
+    q.includes('second item') ||
+    q.includes('2nd item') ||
+    q.includes('the second')
+  ) {
+    targetIndex = 1;
+  } else if (
+    q.includes('third one') ||
+    q.includes('3rd one') ||
+    q.includes('third item') ||
+    q.includes('3rd item') ||
+    q.includes('the third')
+  ) {
+    targetIndex = 2;
+  }
 
   // 6. Location
   if (q.includes('hyderabad')) location = 'Hyderabad';

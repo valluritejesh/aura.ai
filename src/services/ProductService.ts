@@ -133,6 +133,92 @@ export class ProductService implements IProductService {
   async getCategories(): Promise<Category[]> {
     return this.catRepo.getAll();
   }
+
+  async getCatalogDiagnostics(): Promise<{
+    totalProducts: number;
+    categoryCount: number;
+    subcategoryCount: number;
+    categories: { name: string; count: number; subcategories: string[] }[];
+    inStockCount: number;
+    lowStockCount: number;
+    outOfStockCount: number;
+    averagePrice: number;
+    priceRange: { min: number; max: number };
+    priceTiers: {
+      budget: number;
+      midRange: number;
+      premium: number;
+      luxury: number;
+    };
+    productsWithImages: number;
+    productsWithSemanticTags: number;
+    duplicateIdCount: number;
+    duplicateSkuCount: number;
+  }> {
+    const products = await this.prodRepo.getAll();
+    const categories = await this.catRepo.getAll();
+
+    const idSet = new Set<string>();
+    let duplicateIds = 0;
+    const skuSet = new Set<string>();
+    let duplicateSkus = 0;
+
+    for (const p of products) {
+      if (idSet.has(p.productId)) duplicateIds++;
+      idSet.add(p.productId);
+
+      if (p.sku) {
+        if (skuSet.has(p.sku)) duplicateSkus++;
+        skuSet.add(p.sku);
+      }
+    }
+
+    const inStock = products.filter(p => p.stockStatus === 'IN_STOCK').length;
+    const lowStock = products.filter(p => p.stockStatus === 'LOW_STOCK').length;
+    const outOfStock = products.filter(p => p.stockStatus === 'OUT_OF_STOCK').length;
+
+    const prices = products.map(p => p.price);
+    const avgPrice = Math.round(prices.reduce((sum, val) => sum + val, 0) / (products.length || 1));
+
+    const priceTiers = {
+      budget: products.filter(p => p.price < 2000).length,
+      midRange: products.filter(p => p.price >= 2000 && p.price < 8000).length,
+      premium: products.filter(p => p.price >= 8000 && p.price < 30000).length,
+      luxury: products.filter(p => p.price >= 30000).length
+    };
+
+    const withImages = products.filter(p => p.images && p.images.length > 0 && p.thumbnail).length;
+    const withSemanticTags = products.filter(p => p.searchKeywords && p.searchKeywords.length > 0 && p.semanticDescription).length;
+
+    const subcatsCount = categories.reduce((acc, c) => acc + (c.subcategories?.length || 0), 0);
+
+    const categoryBreakdown = categories.map(c => ({
+      name: c.name,
+      count: products.filter(p => p.category === c.name).length,
+      subcategories: c.subcategories || []
+    }));
+
+    return {
+      totalProducts: products.length,
+      categoryCount: categories.length,
+      subcategoryCount: subcatsCount,
+      categories: categoryBreakdown,
+      inStockCount: inStock,
+      lowStockCount: lowStock,
+      outOfStockCount: outOfStock,
+      averagePrice: avgPrice,
+      priceRange: {
+        min: Math.min(...prices),
+        max: Math.max(...prices)
+      },
+      priceTiers,
+      productsWithImages: withImages,
+      productsWithSemanticTags: withSemanticTags,
+      duplicateIdCount: duplicateIds,
+      duplicateSkuCount: duplicateSkus
+    };
+  }
 }
 
 export const productService = new ProductService();
+

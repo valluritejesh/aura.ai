@@ -57,7 +57,7 @@ export const AIAssistantDrawer: React.FC = () => {
       addToast({
         type: 'ai',
         title: 'Listening...',
-        message: 'Speak what you are looking for.'
+        message: 'Tell AURA what you need.'
       });
       setTimeout(() => {
         setInputVal('Waterproof blue jacket under ₹8,000 for coastal wedding size M');
@@ -76,7 +76,7 @@ export const AIAssistantDrawer: React.FC = () => {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={() => setIsAssistantOpen(false)}
-        className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity"
+        className="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
       />
 
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
@@ -85,36 +85,36 @@ export const AIAssistantDrawer: React.FC = () => {
           animate={{ x: 0 }}
           exit={{ x: '100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 280 }}
-          className="w-screen max-w-md sm:max-w-lg bg-[#0B0F17] border-l border-slate-800 shadow-2xl flex flex-col justify-between"
+          className="w-screen max-w-md sm:max-w-lg bg-[#0B0B0D] border-l border-[#D6B36A]/20 shadow-2xl flex flex-col justify-between"
         >
           {/* Header */}
-          <div className="p-5 border-b border-slate-800 bg-slate-950/90 backdrop-blur-xl flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-cyan-400 p-0.5 shadow-glow-indigo">
-                <div className="w-full h-full bg-[#0B0F17] rounded-[14px] flex items-center justify-center">
-                  <Sparkles className="w-5 h-5 text-cyan-400" />
+          <div className="p-5 border-b border-[#D6B36A]/15 bg-[#050505]/95 backdrop-blur-xl flex items-center justify-between">
+            <div className="flex items-center gap-3.5">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#D6B36A] via-[#F4DFA6] to-[#EFE9DD] p-0.5 shadow-glow-gold">
+                <div className="w-full h-full bg-[#050505] rounded-[14px] flex items-center justify-center">
+                  <Sparkles className="w-5 h-5 text-[#F4DFA6]" />
                 </div>
               </div>
               <div>
-                <h3 className="text-base font-bold text-white font-display flex items-center gap-2">
-                  <span>Your Shopping Assistant</span>
+                <h3 className="text-base font-extrabold text-[#F7F4EE] font-display flex items-center gap-2">
+                  <span>AURA Luxury Concierge</span>
                   <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 </h3>
-                <p className="text-xs text-slate-400">Tell me what you're looking for.</p>
+                <p className="text-xs text-[#9D8148] font-mono">Neural Shopping & Style Advisory</p>
               </div>
             </div>
 
             <div className="flex items-center gap-1">
               <button
                 onClick={clearChat}
-                className="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-slate-900 transition-colors"
+                className="p-2 rounded-xl text-[#9D8148] hover:text-rose-400 hover:bg-[#151518] transition-colors"
                 title="Clear Chat"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
               <button
                 onClick={() => setIsAssistantOpen(false)}
-                className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
+                className="p-2 rounded-xl text-[#C8C2B5] hover:text-white hover:bg-[#151518] transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -131,13 +131,13 @@ export const AIAssistantDrawer: React.FC = () => {
                 <div className="flex items-center gap-2 mb-1.5 px-1">
                   {msg.sender === 'assistant' ? (
                     <>
-                      <Bot className="w-3.5 h-3.5 text-cyan-400" />
-                      <span className="text-[11px] font-bold text-indigo-300">AURA Agent</span>
+                      <Bot className="w-3.5 h-3.5 text-[#D6B36A]" />
+                      <span className="text-[11px] font-bold text-[#F4DFA6] font-mono">AURA AGENT</span>
                     </>
                   ) : (
                     <>
-                      <span className="text-[11px] font-bold text-slate-400">You</span>
-                      <User className="w-3.5 h-3.5 text-indigo-400" />
+                      <span className="text-[11px] font-bold text-[#9D8148] font-mono">YOU</span>
+                      <User className="w-3.5 h-3.5 text-[#EFE9DD]" />
                     </>
                   )}
                 </div>
@@ -146,32 +146,65 @@ export const AIAssistantDrawer: React.FC = () => {
                 <div
                   className={`max-w-[92%] p-4 rounded-2xl text-xs sm:text-sm leading-relaxed ${
                     msg.sender === 'user'
-                      ? 'bg-gradient-to-r from-indigo-600 to-indigo-700 text-white rounded-tr-none shadow-md'
-                      : 'glass-panel bg-slate-900/90 border border-slate-800 text-slate-200 rounded-tl-none shadow-lg'
+                      ? 'bg-[#18181D] text-[#F7F4EE] rounded-tr-none border border-[#D6B36A]/30 shadow-md font-medium'
+                      : 'bg-[#111113] border border-[#D6B36A]/18 text-[#EFE9DD] rounded-tl-none shadow-lg'
                   }`}
                 >
                   <p className="whitespace-pre-line">{msg.text}</p>
 
-                  {/* Extracted Intent Pill */}
-                  {msg.intentData && msg.intentData.interpretedIntentSummary && (
-                    <div className="mt-3 p-3 rounded-xl bg-slate-950/80 border border-indigo-500/30 text-xs">
-                      <span className="text-[10px] font-bold text-indigo-300 uppercase tracking-wider block mb-1">
-                        🎯 Parsed Style Parameters:
+                  {/* Extracted Intent / Entities Summary */}
+                  {msg.extractedEntities && (msg.extractedEntities.destination || msg.extractedEntities.weather || msg.extractedEntities.budget || msg.extractedEntities.useCase) && (
+                    <div className="mt-3 p-3 rounded-xl bg-[#050505] border border-[#D6B36A]/25 text-xs space-y-1.5">
+                      <span className="text-[10px] font-bold text-[#F4DFA6] uppercase tracking-wider block font-mono">
+                        ✦ Extracted Discovery Intent:
                       </span>
-                      <p className="text-slate-300 text-xs font-mono">{msg.intentData.interpretedIntentSummary}</p>
+                      <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono text-[#C8C2B5]">
+                        {msg.extractedEntities.destination && (
+                          <div><span className="text-[#9D8148]">DEST:</span> {msg.extractedEntities.destination}</div>
+                        )}
+                        {msg.extractedEntities.weather && (
+                          <div><span className="text-[#9D8148]">CLIMATE:</span> {msg.extractedEntities.weather}</div>
+                        )}
+                        {msg.extractedEntities.budget && (
+                          <div><span className="text-[#9D8148]">BUDGET:</span> ₹{msg.extractedEntities.budget.toLocaleString('en-IN')}</div>
+                        )}
+                        {msg.extractedEntities.useCase && (
+                          <div><span className="text-[#9D8148]">USE CASE:</span> {msg.extractedEntities.useCase}</div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Clarification Selectable Options */}
+                  {msg.clarificationOptions && msg.clarificationOptions.length > 0 && (
+                    <div className="mt-3 p-3 rounded-xl bg-[#050505] border border-[#D6B36A]/25">
+                      <span className="text-[10px] font-bold text-[#F4DFA6] uppercase tracking-wider block mb-2 font-mono">
+                        ✦ Select option to refine discovery:
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {msg.clarificationOptions.map((opt, oIdx) => (
+                          <button
+                            key={oIdx}
+                            onClick={() => sendMessage(opt)}
+                            className="px-3.5 py-1.5 rounded-lg bg-[#151518] hover:bg-[#D6B36A] text-[#EFE9DD] hover:text-[#050505] border border-[#D6B36A]/30 text-xs font-semibold tracking-wide shadow-sm hover:scale-[1.02] transition-all font-sans"
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
 
                   {/* Recommended Products Carousel Cards */}
                   {msg.recommendedProductIds && msg.recommendedProductIds.length > 0 && (
                     <div className="mt-4 space-y-2.5">
-                      <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider block">
-                        Recommended Pieces:
+                      <span className="text-[11px] font-bold text-[#F4DFA6] uppercase tracking-wider block font-mono">
+                        Curated Recommendations:
                       </span>
 
                       <div className="space-y-2">
-                        {msg.recommendedProductIds.map(prodId => {
-                          const prod = products.find(
+                        {msg.recommendedProductIds.slice(0, 3).map(prodId => {
+                          const prod = (msg.products || products).find(
                             p => p.productId === prodId || p.id === prodId
                           );
                           if (!prod) return null;
@@ -180,10 +213,10 @@ export const AIAssistantDrawer: React.FC = () => {
                           return (
                             <div
                               key={pId}
-                              className="p-3 rounded-2xl bg-slate-950/90 border border-slate-800 hover:border-indigo-500/40 transition-all flex items-center gap-3"
+                              className="p-3 rounded-2xl bg-[#050505] border border-[#D6B36A]/20 hover:border-[#D6B36A]/60 transition-all flex items-center gap-3 shadow-sm"
                             >
                               <div
-                                className="w-12 h-14 rounded-xl overflow-hidden flex-shrink-0 cursor-pointer"
+                                className="w-12 h-14 rounded-xl overflow-hidden flex-shrink-0 cursor-pointer border border-[#D6B36A]/15"
                                 onClick={() => openQuickView(prod)}
                               >
                                 <ProductImage
@@ -195,13 +228,13 @@ export const AIAssistantDrawer: React.FC = () => {
                               </div>
 
                               <div className="flex-1 min-w-0">
-                                <span className="text-[10px] font-bold text-indigo-400 uppercase">
-                                  {prod.brand} {prod.aiScore ? `• ${prod.aiScore}% Match` : ''}
+                                <span className="text-[10px] font-bold text-[#D6B36A] uppercase font-mono">
+                                  {prod.brand} {prod.aiScore ? `&bull; ${prod.aiScore}% Match` : ''}
                                 </span>
-                                <h5 className="text-xs font-bold text-white truncate font-display">
+                                <h5 className="text-xs font-bold text-[#F7F4EE] truncate font-display">
                                   {prod.name}
                                 </h5>
-                                <span className="text-xs font-extrabold text-cyan-300 font-mono">
+                                <span className="text-xs font-extrabold text-[#F4DFA6] font-mono">
                                   {formatPrice(prod.price)}
                                 </span>
                               </div>
@@ -209,14 +242,14 @@ export const AIAssistantDrawer: React.FC = () => {
                               <div className="flex flex-col gap-1">
                                 <button
                                   onClick={() => openQuickView(prod)}
-                                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white"
+                                  className="p-1.5 rounded-lg bg-[#151518] hover:bg-[#202025] text-[#C8C2B5] hover:text-white border border-[#D6B36A]/15"
                                   title="Quick View"
                                 >
                                   <Eye className="w-3.5 h-3.5" />
                                 </button>
                                 <button
                                   onClick={() => addToCart(prod)}
-                                  className="p-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm"
+                                  className="p-1.5 rounded-lg bg-[#D6B36A] hover:bg-[#F4DFA6] text-[#050505] shadow-sm font-bold"
                                   title="Add to Bag"
                                 >
                                   <ShoppingBag className="w-3.5 h-3.5" />
@@ -237,7 +270,7 @@ export const AIAssistantDrawer: React.FC = () => {
                       <button
                         key={idx}
                         onClick={() => sendMessage(chip)}
-                        className="text-[11px] px-3 py-1 rounded-full bg-slate-900 hover:bg-indigo-950/80 text-slate-300 hover:text-indigo-200 border border-slate-800 hover:border-indigo-500/40 transition-all text-left"
+                        className="text-[11px] px-3.5 py-1 rounded-full bg-[#111113] hover:bg-[#151518] text-[#C8C2B5] hover:text-[#F7F4EE] border border-[#D6B36A]/20 hover:border-[#D6B36A]/50 transition-all text-left font-mono"
                       >
                         ⚡ {chip}
                       </button>
@@ -247,18 +280,18 @@ export const AIAssistantDrawer: React.FC = () => {
               </div>
             ))}
 
-            {/* Thinking / Reasoning Animation */}
+            {/* Thinking / Reasoning Animation in Luxury Glass */}
             {isThinking && (
               <div className="flex flex-col items-start">
                 <div className="flex items-center gap-2 mb-1.5 px-1">
-                  <Bot className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
-                  <span className="text-[11px] font-bold text-indigo-300">AURA Agent</span>
+                  <Bot className="w-3.5 h-3.5 text-[#D6B36A] animate-spin" />
+                  <span className="text-[11px] font-bold text-[#F4DFA6] font-mono">AURA AGENT</span>
                 </div>
 
-                <div className="p-4 rounded-2xl glass-panel bg-slate-900/90 border border-indigo-500/40 text-xs text-slate-200 w-[90%] shadow-lg space-y-2">
-                  <div className="flex items-center gap-2 text-indigo-300 font-semibold text-xs mb-2">
-                    <Sparkles className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
-                    <span>Analyzing your style requirements...</span>
+                <div className="p-4 rounded-2xl bg-[#111113] border border-[#D6B36A]/30 text-xs text-[#EFE9DD] w-[90%] shadow-lg space-y-2">
+                  <div className="flex items-center gap-2 text-[#F4DFA6] font-semibold text-xs mb-2">
+                    <Sparkles className="w-3.5 h-3.5 text-[#D6B36A] animate-pulse" />
+                    <span>Analyzing luxury parameters & inventory...</span>
                   </div>
 
                   <div className="space-y-1.5">
@@ -267,9 +300,9 @@ export const AIAssistantDrawer: React.FC = () => {
                         key={idx}
                         initial={{ opacity: 0, x: -10 }}
                         animate={{ opacity: 1, x: 0 }}
-                        className="flex items-center gap-2 text-[11px] text-slate-300 font-mono"
+                        className="flex items-center gap-2 text-[11px] text-[#C8C2B5] font-mono"
                       >
-                        <Check className="w-3 h-3 text-cyan-400 flex-shrink-0" />
+                        <Check className="w-3 h-3 text-[#D6B36A] flex-shrink-0" />
                         <span>{step}</span>
                       </motion.div>
                     ))}
@@ -282,21 +315,21 @@ export const AIAssistantDrawer: React.FC = () => {
           </div>
 
           {/* Input Box with Voice Icon */}
-          <div className="p-4 border-t border-slate-800 bg-slate-950">
+          <div className="p-4 border-t border-[#D6B36A]/15 bg-[#050505]">
             <form onSubmit={handleSubmit} className="relative flex items-center">
               <input
                 type="text"
                 value={inputVal}
                 onChange={e => setInputVal(e.target.value)}
-                placeholder="Ask me anything about outfits or styling..."
-                className="w-full pl-4 pr-20 py-3.5 rounded-2xl glass-input text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none"
+                placeholder="Ask AURA about outfits, materials, or style..."
+                className="w-full pl-4 pr-20 py-3.5 rounded-2xl bg-[#111113] border border-[#D6B36A]/20 focus:border-[#D6B36A] text-xs sm:text-sm text-[#F7F4EE] placeholder-[#68542A] focus:outline-none"
               />
 
-              <div className="absolute right-2 flex items-center gap-1">
+              <div className="absolute right-2 flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={handleVoiceTrigger}
-                  className={`p-2 rounded-xl text-slate-400 hover:text-white transition-colors ${
+                  className={`p-2 rounded-xl text-[#9D8148] hover:text-white transition-colors ${
                     isListening ? 'text-rose-400 animate-pulse' : ''
                   }`}
                 >
@@ -306,7 +339,7 @@ export const AIAssistantDrawer: React.FC = () => {
                 <button
                   type="submit"
                   disabled={!inputVal.trim() || isThinking}
-                  className="p-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-30 text-white transition-all shadow-glow-indigo"
+                  className="p-2.5 rounded-xl bg-gradient-to-r from-[#F4DFA6] via-[#D6B36A] to-[#9D8148] text-[#050505] font-bold hover:brightness-110 disabled:opacity-30 transition-all shadow-glow-gold"
                 >
                   <Send className="w-3.5 h-3.5" />
                 </button>

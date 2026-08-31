@@ -1,5 +1,6 @@
 import { ShoppingIntent } from '../../types/intent';
 import { IIntentProvider } from './IIntentProvider';
+import { taxonomyNormalizer } from '../taxonomy/TaxonomyNormalizer';
 
 const SYSTEM_PROMPT = `
 You are an expert e-commerce natural language understanding engine for an intelligent shopping assistant.
@@ -7,14 +8,14 @@ Your job is to analyze the user's shopping request and extract a strictly struct
 
 Return ONLY a valid JSON object with the following schema:
 {
-  "category": string or null (e.g. "Fashion", "Shoes", "Travel", "Watches", "Fitness", "Accessories"),
-  "subcategory": string or null (e.g. "Jackets", "Sneakers", "Running Shoes", "Dress Shoes", "Luggage", "Formal Wear"),
+  "category": string or null (MUST be one of: "Fashion", "Footwear", "Bags & Accessories", "Electronics", "Travel & Outdoor", "Sports & Fitness", "Home", "Beauty & Grooming", "Gaming", "Lifestyle"),
+  "subcategory": string or null,
   "occasion": string[] (e.g. ["coastal wedding"], ["office"], ["gym"], ["beach"]),
   "style": string[] (e.g. ["stylish"], ["formal"], ["casual"], ["minimalist"], ["premium"]),
   "requirements": string[] (e.g. ["waterproof"], ["lightweight"], ["breathable"]),
   "color": string[] (e.g. ["blue"], ["black"], ["white"], ["navy"]),
   "size": string[] (e.g. ["M"], ["9"], ["L"], ["UK 8"]),
-  "minPrice": number or null,
+  "minPrice": number or null (e.g. "above 50k" -> 50000),
   "maxPrice": number or null (e.g. "under 8k" -> 8000, "below ₹10,000" -> 10000),
   "brand": string[] (e.g. ["Nike"], ["Aura Tailors"]),
   "material": string[] (e.g. ["linen"], ["leather"], ["merino wool"]),
@@ -28,9 +29,12 @@ Return ONLY a valid JSON object with the following schema:
 
 Normalization rules:
 - Normalize price phrases like "under 8k", "below 8000", "less than ₹8,000" to maxPrice: 8000.
+- Normalize price phrases like "above 50k", "more than 50000", "over ₹50,000" to minPrice: 50000 (leave maxPrice: null).
 - "water proof" or "rain proof" should be normalized to requirements: ["waterproof"].
-- "trainers" or "sneakers" should be mapped to category: "Shoes".
-- "blue coloured" should be normalized to color: ["blue"].
+- "trainers" or "sneakers" or "shoes" should be mapped to category: "Footwear".
+- "watches" should be mapped to category: "Lifestyle".
+- "backpacks" or "luggage" should be mapped to category: "Bags & Accessories" or "Travel & Outdoor".
+- "headphones" or "smartwatches" should be mapped to category: "Electronics".
 - "medium" should be normalized to size: ["M"].
 - If the user query is very vague (e.g. "something good", "show me stuff"), set confidence <= 0.5, clarificationNeeded: true, and provide a helpful concise clarificationQuestion.
 - DO NOT invent attributes not mentioned in the query.
@@ -51,6 +55,9 @@ function getEnvVar(key: string): string {
   } catch {}
   return '';
 }
+
+// SECURITY NOTE: VITE_GEMINI_API_KEY is for DEVELOPMENT/DEMO ONLY.
+// Production deployments MUST use an authenticated backend proxy to protect API credentials.
 
 export class GeminiIntentService implements IIntentProvider {
   name = 'gemini';
@@ -91,24 +98,38 @@ export class GeminiIntentService implements IIntentProvider {
       }
     };
 
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify(requestBody)
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-    if (!response.ok) {
-      const errText = await response.text();
-      throw new Error(`Gemini API error (${response.status}): ${errText}`);
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(requestBody),
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Gemini API error (${response.status}): ${errText}`);
+      }
+
+      const data = await response.json();
+      const candidateText =
+        data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+      return this.parseAndValidate(candidateText, query);
+    } catch (err: any) {
+      clearTimeout(timeoutId);
+      if (err.name === 'AbortError') {
+        throw new Error('Gemini API request timed out after 5000ms.');
+      }
+      throw err;
     }
-
-    const data = await response.json();
-    const candidateText =
-      data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-
-    return this.parseAndValidate(candidateText, query);
   }
 
   private parseAndValidate(rawText: string, rawQuery: string): ShoppingIntent {
@@ -124,28 +145,34 @@ export class GeminiIntentService implements IIntentProvider {
       throw new Error(`Failed to parse structured JSON from Gemini: ${rawText}`);
     }
 
+    const rawMinPrice = typeof parsed.minPrice === 'number' && !isNaN(parsed.minPrice) && parsed.minPrice >= 0 ? parsed.minPrice : null;
+    const rawMaxPrice = typeof parsed.maxPrice === 'number' && !isNaN(parsed.maxPrice) && parsed.maxPrice >= 0 ? parsed.maxPrice : null;
+    const rawConfidence = typeof parsed.confidence === 'number' && !isNaN(parsed.confidence)
+      ? Math.max(0, Math.min(1, parsed.confidence))
+      : 0.85;
+
     const intent: ShoppingIntent = {
       category: typeof parsed.category === 'string' ? parsed.category : null,
       subcategory: typeof parsed.subcategory === 'string' ? parsed.subcategory : null,
-      occasion: Array.isArray(parsed.occasion) ? parsed.occasion : [],
-      style: Array.isArray(parsed.style) ? parsed.style : [],
-      requirements: Array.isArray(parsed.requirements) ? parsed.requirements : [],
-      color: Array.isArray(parsed.color) ? parsed.color : [],
-      size: Array.isArray(parsed.size) ? parsed.size : [],
-      minPrice: typeof parsed.minPrice === 'number' ? parsed.minPrice : null,
-      maxPrice: typeof parsed.maxPrice === 'number' ? parsed.maxPrice : null,
-      brand: Array.isArray(parsed.brand) ? parsed.brand : [],
-      material: Array.isArray(parsed.material) ? parsed.material : [],
-      features: Array.isArray(parsed.features) ? parsed.features : [],
+      occasion: Array.isArray(parsed.occasion) ? parsed.occasion.filter((x: any) => typeof x === 'string') : [],
+      style: Array.isArray(parsed.style) ? parsed.style.filter((x: any) => typeof x === 'string') : [],
+      requirements: Array.isArray(parsed.requirements) ? parsed.requirements.filter((x: any) => typeof x === 'string') : [],
+      color: Array.isArray(parsed.color) ? parsed.color.filter((x: any) => typeof x === 'string') : [],
+      size: Array.isArray(parsed.size) ? parsed.size.filter((x: any) => typeof x === 'string') : [],
+      minPrice: rawMinPrice,
+      maxPrice: rawMaxPrice,
+      brand: Array.isArray(parsed.brand) ? parsed.brand.filter((x: any) => typeof x === 'string') : [],
+      material: Array.isArray(parsed.material) ? parsed.material.filter((x: any) => typeof x === 'string') : [],
+      features: Array.isArray(parsed.features) ? parsed.features.filter((x: any) => typeof x === 'string') : [],
       gender: ['Men', 'Women', 'Unisex'].includes(parsed.gender) ? parsed.gender : null,
-      keywords: Array.isArray(parsed.keywords) ? parsed.keywords : [],
-      confidence: typeof parsed.confidence === 'number' ? parsed.confidence : 0.85,
+      keywords: Array.isArray(parsed.keywords) ? parsed.keywords.filter((x: any) => typeof x === 'string') : [],
+      confidence: rawConfidence,
       clarificationNeeded: Boolean(parsed.clarificationNeeded),
-      clarificationQuestion: parsed.clarificationQuestion || undefined,
+      clarificationQuestion: typeof parsed.clarificationQuestion === 'string' ? parsed.clarificationQuestion : undefined,
       rawQuery
     };
 
-    return intent;
+    return taxonomyNormalizer.normalizeIntent(intent);
   }
 }
 

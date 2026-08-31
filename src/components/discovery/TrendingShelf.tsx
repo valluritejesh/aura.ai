@@ -20,15 +20,15 @@ export const TrendingShelf: React.FC = () => {
     <section id="trending-shelf" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="flex items-end justify-between mb-8">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/10 text-rose-300 text-xs font-semibold border border-rose-500/20 mb-2">
-            <Flame className="w-3.5 h-3.5 text-rose-400" />
-            <span>Community Favorites</span>
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D6B36A]/10 text-[#F4DFA6] text-xs font-semibold border border-[#D6B36A]/30 mb-2 font-mono">
+            <Flame className="w-3.5 h-3.5 text-[#D6B36A]" />
+            <span>Community Curation</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white font-display">
-            Trending now
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#F7F4EE] font-display">
+            Trending in the Showroom
           </h2>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1">
-            What shoppers are loving this week
+          <p className="text-xs sm:text-sm text-[#9E988C] font-mono mt-1">
+            Top velocity pieces acquired by luxury collectors this week
           </p>
         </div>
 
@@ -36,14 +36,14 @@ export const TrendingShelf: React.FC = () => {
         <div className="flex items-center gap-2">
           <button
             onClick={() => scroll('left')}
-            className="p-2.5 rounded-full bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition-all"
+            className="p-2.5 rounded-full bg-[#0B0B0D]/90 hover:bg-[#151518] text-[#EFE9DD] hover:text-[#F4DFA6] border border-[#D6B36A]/20 hover:border-[#D6B36A]/60 transition-all shadow-sm"
             title="Scroll Left"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
           <button
             onClick={() => scroll('right')}
-            className="p-2.5 rounded-full bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition-all"
+            className="p-2.5 rounded-full bg-[#0B0B0D]/90 hover:bg-[#151518] text-[#EFE9DD] hover:text-[#F4DFA6] border border-[#D6B36A]/20 hover:border-[#D6B36A]/60 transition-all shadow-sm"
             title="Scroll Right"
           >
             <ChevronRight className="w-4 h-4" />

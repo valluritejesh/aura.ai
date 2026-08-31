@@ -1,59 +1,59 @@
 import React from 'react';
-import { Sparkles, ShieldCheck, Truck, RefreshCw, Zap, Award, ArrowUpRight } from 'lucide-react';
+import { Sparkles, ShieldCheck, Truck, Zap, ArrowUpRight } from 'lucide-react';
 import { useAI } from '../../context/AIContext';
 
 export const Footer: React.FC = () => {
   const { setIsAssistantOpen } = useAI();
 
   return (
-    <footer className="w-full bg-[#070A0F] border-t border-slate-800/80 text-slate-400 mt-20">
-      {/* AI Trust & Confidence Ribbon */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-b border-slate-800/60">
+    <footer className="w-full bg-[#050505] border-t border-[#D6B36A]/15 text-[#9E988C] mt-20">
+      {/* AI Trust & Luxury Confidence Ribbon */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 border-b border-[#D6B36A]/12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400 flex-shrink-0">
-              <Sparkles className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-2xl bg-[#0B0B0D] border border-[#D6B36A]/30 flex items-center justify-center text-[#D6B36A] flex-shrink-0 shadow-sm">
+              <Sparkles className="w-6 h-6 text-[#F4DFA6]" />
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-slate-100 font-display">Intent Understanding</h4>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Deconstructs natural language queries into exact occasion, weather, budget, and sizing attributes.
+              <h4 className="text-sm font-semibold text-[#F7F4EE] font-display">Deep Intent Understanding</h4>
+              <p className="text-xs text-[#9E988C] mt-1 leading-relaxed">
+                Deconstructs natural language into exact occasion, climate, budget, and silhouette attributes.
               </p>
             </div>
           </div>
 
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 flex-shrink-0">
-              <Zap className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-2xl bg-[#0B0B0D] border border-[#D6B36A]/30 flex items-center justify-center text-[#D6B36A] flex-shrink-0 shadow-sm">
+              <Zap className="w-6 h-6 text-[#F4DFA6]" />
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-slate-100 font-display">Multi-Factor Ranking</h4>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Evaluates aesthetic drape, hydrostatic waterproofing, and real-time inventory availability.
+              <h4 className="text-sm font-semibold text-[#F7F4EE] font-display">Multi-Factor Neural Ranking</h4>
+              <p className="text-xs text-[#9E988C] mt-1 leading-relaxed">
+                Evaluates aesthetic drape, technical waterproofing, and live regional inventory availability.
               </p>
             </div>
           </div>
 
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
-              <Truck className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-2xl bg-[#0B0B0D] border border-[#D6B36A]/30 flex items-center justify-center text-[#D6B36A] flex-shrink-0 shadow-sm">
+              <Truck className="w-6 h-6 text-[#F4DFA6]" />
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-slate-100 font-display">Express Pan-India Delivery</h4>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Complimentary climate-controlled dispatch with 48-hour delivery across metro hubs.
+              <h4 className="text-sm font-semibold text-[#F7F4EE] font-display">Express Pan-India Delivery</h4>
+              <p className="text-xs text-[#9E988C] mt-1 leading-relaxed">
+                Complimentary climate-controlled dispatch with 48-hour delivery across all metro hubs.
               </p>
             </div>
           </div>
 
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 flex-shrink-0">
-              <ShieldCheck className="w-6 h-6" />
+            <div className="w-12 h-12 rounded-2xl bg-[#0B0B0D] border border-[#D6B36A]/30 flex items-center justify-center text-[#D6B36A] flex-shrink-0 shadow-sm">
+              <ShieldCheck className="w-6 h-6 text-[#F4DFA6]" />
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-slate-100 font-display">100% Verified Fit & Return</h4>
-              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                14-day zero-friction doorstep trial and concierge exchanges.
+              <h4 className="text-sm font-semibold text-[#F7F4EE] font-display">100% Guaranteed Authenticity</h4>
+              <p className="text-xs text-[#9E988C] mt-1 leading-relaxed">
+                14-day zero-friction doorstep trial and private concierge exchanges.
               </p>
             </div>
           </div>
@@ -64,71 +64,71 @@ export const Footer: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-5 gap-10">
           <div className="md:col-span-2">
-            <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-8 h-8 rounded-lg bg-[#111113] border border-[#D6B36A]/40 flex items-center justify-center text-[#F4DFA6] shadow-sm">
                 <Sparkles className="w-4 h-4" />
               </div>
-              <span className="text-xl font-bold font-display text-white">
-                AURA<span className="text-indigo-400">.ai</span>
+              <span className="text-xl font-bold font-display tracking-[0.2em] text-[#F7F4EE]">
+                AURA<span className="text-[#D6B36A]">.AI</span>
               </span>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed max-w-sm mb-6">
-              Next-generation autonomous shopping platform combining deep semantic search, deterministic attribute validation, and transparent multi-factor AI ranking.
+            <p className="text-xs text-[#9E988C] leading-relaxed max-w-sm mb-6">
+              Autonomous luxury discovery platform combining deep semantic search, deterministic attribute validation, and transparent multi-factor AI ranking.
             </p>
             <button
               onClick={() => setIsAssistantOpen(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-950/60 hover:bg-indigo-900/80 border border-indigo-500/30 text-indigo-200 text-xs font-semibold transition-all"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#111113] hover:bg-[#151518] border border-[#D6B36A]/30 text-[#F4DFA6] text-xs font-semibold transition-all shadow-sm font-mono"
             >
-              <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
-              Launch Assistant Panel
+              <Sparkles className="w-3.5 h-3.5 text-[#D6B36A]" />
+              <span>Launch Concierge Panel</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
 
           <div>
-            <h5 className="text-xs font-semibold uppercase tracking-wider text-slate-200 mb-4 font-display">
+            <h5 className="text-xs font-semibold uppercase tracking-wider text-[#F7F4EE] mb-4 font-mono">
               Collections
             </h5>
-            <ul className="space-y-2.5 text-xs text-slate-400">
-              <li><a href="#featured" className="hover:text-white transition-colors">Coastal & Resort Wear</a></li>
-              <li><a href="#featured" className="hover:text-white transition-colors">HydroShield Outerwear</a></li>
-              <li><a href="#featured" className="hover:text-white transition-colors">Normandy Pure Linen</a></li>
-              <li><a href="#featured" className="hover:text-white transition-colors">Waterproof Footwear</a></li>
-              <li><a href="#featured" className="hover:text-white transition-colors">Horology & Titanium</a></li>
+            <ul className="space-y-2.5 text-xs text-[#9E988C]">
+              <li><a href="#featured" className="hover:text-[#F4DFA6] transition-colors">Coastal & Resort Wear</a></li>
+              <li><a href="#featured" className="hover:text-[#F4DFA6] transition-colors">HydroShield Outerwear</a></li>
+              <li><a href="#featured" className="hover:text-[#F4DFA6] transition-colors">Normandy Pure Linen</a></li>
+              <li><a href="#featured" className="hover:text-[#F4DFA6] transition-colors">Waterproof Footwear</a></li>
+              <li><a href="#featured" className="hover:text-[#F4DFA6] transition-colors">Horology & Titanium</a></li>
             </ul>
           </div>
 
           <div>
-            <h5 className="text-xs font-semibold uppercase tracking-wider text-slate-200 mb-4 font-display">
+            <h5 className="text-xs font-semibold uppercase tracking-wider text-[#F7F4EE] mb-4 font-mono">
               AI Intelligence
             </h5>
-            <ul className="space-y-2.5 text-xs text-slate-400">
-              <li><a href="#pipeline" className="hover:text-white transition-colors">Intent Extraction Architecture</a></li>
-              <li><a href="#pipeline" className="hover:text-white transition-colors">Multi-Factor Scoring Matrix</a></li>
-              <li><a href="#pipeline" className="hover:text-white transition-colors">Deterministic Stock Guard</a></li>
-              <li><a href="#pipeline" className="hover:text-white transition-colors">Real-time Weather Matching</a></li>
+            <ul className="space-y-2.5 text-xs text-[#9E988C]">
+              <li><a href="#pipeline" className="hover:text-[#F4DFA6] transition-colors">Intent Extraction Architecture</a></li>
+              <li><a href="#pipeline" className="hover:text-[#F4DFA6] transition-colors">Multi-Factor Scoring Matrix</a></li>
+              <li><a href="#pipeline" className="hover:text-[#F4DFA6] transition-colors">Deterministic Stock Guard</a></li>
+              <li><a href="#pipeline" className="hover:text-[#F4DFA6] transition-colors">Real-time Weather Matching</a></li>
             </ul>
           </div>
 
           <div>
-            <h5 className="text-xs font-semibold uppercase tracking-wider text-slate-200 mb-4 font-display">
-              Concierge
+            <h5 className="text-xs font-semibold uppercase tracking-wider text-[#F7F4EE] mb-4 font-mono">
+              Private Concierge
             </h5>
-            <ul className="space-y-2.5 text-xs text-slate-400">
-              <li><a href="#" className="hover:text-white transition-colors">Private Virtual Styling</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Bespoke Alterations</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Corporate Gifting</a></li>
-              <li><a href="#" className="hover:text-white transition-colors">Support: concierge@aura.luxury</a></li>
+            <ul className="space-y-2.5 text-xs text-[#9E988C]">
+              <li><a href="#" className="hover:text-[#F4DFA6] transition-colors">Private Virtual Styling</a></li>
+              <li><a href="#" className="hover:text-[#F4DFA6] transition-colors">Bespoke Alterations</a></li>
+              <li><a href="#" className="hover:text-[#F4DFA6] transition-colors">Corporate Gifting</a></li>
+              <li><a href="#" className="hover:text-[#F4DFA6] transition-colors">concierge@aura.luxury</a></li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 pt-8 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div className="mt-12 pt-8 border-t border-[#D6B36A]/12 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9D8148] font-mono">
           <p>© 2026 AURA Intelligent Commerce Technologies. All rights reserved.</p>
           <div className="flex items-center gap-6">
-            <span className="text-slate-400">Phase 1 Frontend Architecture</span>
-            <span>•</span>
-            <span className="text-emerald-400 font-medium">Deterministic Guard Active</span>
+            <span className="text-[#C8C2B5]">Luxury Futuristic Interface</span>
+            <span>&bull;</span>
+            <span className="text-emerald-400 font-medium">100% Verified Inventory</span>
           </div>
         </div>
       </div>

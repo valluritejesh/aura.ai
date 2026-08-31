@@ -1,5 +1,6 @@
 import { ShoppingIntent } from '../../types/intent';
 import { IIntentProvider } from './IIntentProvider';
+import { taxonomyNormalizer } from '../taxonomy/TaxonomyNormalizer';
 
 export class MockIntentService implements IIntentProvider {
   name = 'mock_deterministic';
@@ -74,6 +75,23 @@ export class MockIntentService implements IIntentProvider {
     let maxPrice: number | null = null;
     let minPrice: number | null = null;
 
+    // Above / over / more than / starting from / at least (e.g. "above 50000", "above ₹50,000", "over 50k")
+    const minPriceKMatch = normalized.match(/(?:above|over|more than|at least|starting from|min|minimum)\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*k\b/i);
+    const minPriceThousandMatch = normalized.match(/(?:above|over|more than|at least|starting from|min|minimum)\s*(?:₹|rs\.?|inr)?\s*(\d+)\s*thousand\b/i);
+    const minPriceDirectMatch = normalized.match(/(?:above|over|more than|at least|starting from|min|minimum)\s*(?:₹|rs\.?|inr)?\s*([\d,]+)\b/i);
+
+    if (minPriceKMatch) {
+      minPrice = Math.round(parseFloat(minPriceKMatch[1]) * 1000);
+    } else if (minPriceThousandMatch) {
+      minPrice = parseInt(minPriceThousandMatch[1], 10) * 1000;
+    } else if (minPriceDirectMatch) {
+      const numStr = minPriceDirectMatch[1].replace(/,/g, '');
+      const parsed = parseInt(numStr, 10);
+      if (!isNaN(parsed) && parsed > 0) {
+        minPrice = parsed;
+      }
+    }
+
     // Below / under / less than / up to (e.g. "under 8k", "under ₹8,000", "below 10 thousand", "under 50000", "cheaper")
     const priceKMatch = normalized.match(/(?:under|below|less than|within|max|budget(?: of)?)\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*k\b/i);
     const priceThousandMatch = normalized.match(/(?:under|below|less than|within|max|budget(?: of)?)\s*(?:₹|rs\.?|inr)?\s*(\d+)\s*thousand\b/i);
@@ -86,7 +104,7 @@ export class MockIntentService implements IIntentProvider {
     } else if (priceDirectMatch) {
       const numStr = priceDirectMatch[1].replace(/,/g, '');
       const parsed = parseInt(numStr, 10);
-      if (!isNaN(parsed) && parsed > 100) {
+      if (!isNaN(parsed) && parsed > 0) {
         maxPrice = parsed;
       }
     }
@@ -98,114 +116,16 @@ export class MockIntentService implements IIntentProvider {
       maxPrice = 5000;
     }
 
-    // 3. Category & Subcategory Resolution
-    let category: string | null = null;
+    // 3. Category & Subcategory Resolution via Centralized Taxonomy
+    let category: string | null = taxonomyNormalizer.inferCategoryFromQuery(normalized);
     let subcategory: string | null = null;
 
-    if (
-      normalized.includes('shoe') ||
-      normalized.includes('shoes') ||
-      normalized.includes('sneaker') ||
-      normalized.includes('sneakers') ||
-      normalized.includes('trainers') ||
-      normalized.includes('derby') ||
-      normalized.includes('derbies') ||
-      normalized.includes('loafer') ||
-      normalized.includes('loafers') ||
-      normalized.includes('boots') ||
-      normalized.includes('footwear')
-    ) {
-      category = 'Shoes';
-      if (normalized.includes('running') || normalized.includes('runner') || normalized.includes('jogging')) {
-        subcategory = 'Running Shoes';
-      } else if (normalized.includes('sneaker') || normalized.includes('trainers')) {
-        subcategory = 'Sneakers';
-      } else if (normalized.includes('derby') || normalized.includes('formal shoe') || normalized.includes('oxford')) {
-        subcategory = 'Dress Shoes';
-      } else if (normalized.includes('loafer')) {
-        subcategory = 'Loafers';
-      }
-    } else if (
-      normalized.includes('watch') ||
-      normalized.includes('watches') ||
-      normalized.includes('chronograph') ||
-      normalized.includes('timepiece')
-    ) {
-      category = 'Watches';
-      if (normalized.includes('dive') || normalized.includes('diver')) {
-        subcategory = 'Dive Watches';
-      } else if (normalized.includes('smart') || normalized.includes('smartwatch')) {
-        subcategory = 'Smartwatches';
-      } else if (normalized.includes('gmt') || normalized.includes('pilot')) {
-        subcategory = 'Pilot & GMT';
-      }
-    } else if (
-      normalized.includes('bag') ||
-      normalized.includes('luggage') ||
-      normalized.includes('suitcase') ||
-      normalized.includes('weekender') ||
-      normalized.includes('duffel') ||
-      normalized.includes('travel') ||
-      normalized.includes('trip') ||
-      normalized.includes('backpack')
-    ) {
-      category = 'Travel';
-      if (normalized.includes('weekender') || normalized.includes('duffel')) {
-        subcategory = 'Weekender Bags';
-      } else if (normalized.includes('luggage') || normalized.includes('suitcase') || normalized.includes('spinner')) {
-        subcategory = 'Luggage';
-      } else if (normalized.includes('sling') || normalized.includes('backpack')) {
-        subcategory = 'Backpacks & Slings';
-      }
-    } else if (
-      normalized.includes('fitness') ||
-      normalized.includes('gym') ||
-      normalized.includes('workout') ||
-      normalized.includes('yoga') ||
-      normalized.includes('running shirt')
-    ) {
-      category = 'Fitness';
-      if (normalized.includes('yoga') || normalized.includes('mat')) {
-        subcategory = 'Yoga Equipment';
-      } else if (normalized.includes('short') || normalized.includes('shorts') || normalized.includes('tee')) {
-        subcategory = 'Apparel';
-      }
-    } else if (
-      normalized.includes('jacket') ||
-      normalized.includes('blazer') ||
-      normalized.includes('shirt') ||
-      normalized.includes('kurta') ||
-      normalized.includes('dress') ||
-      normalized.includes('gown') ||
-      normalized.includes('suit') ||
-      normalized.includes('outfit') ||
-      normalized.includes('apparel') ||
-      normalized.includes('clothing') ||
-      normalized.includes('fashion')
-    ) {
-      category = 'Fashion';
-      if (normalized.includes('dress') || normalized.includes('gown')) {
-        subcategory = 'Dresses';
-      } else if (normalized.includes('blazer') || normalized.includes('jacket') || normalized.includes('coat')) {
-        subcategory = 'Jackets';
-      } else if (normalized.includes('kurta') || normalized.includes('sherwani') || normalized.includes('tuxedo') || normalized.includes('formal wear')) {
-        subcategory = 'Formal Wear';
-      } else if (normalized.includes('shirt') || normalized.includes('linen')) {
-        subcategory = 'Shirts';
-      }
-    } else if (
-      normalized.includes('sunglass') ||
-      normalized.includes('sunglasses') ||
-      normalized.includes('wallet') ||
-      normalized.includes('belt') ||
-      normalized.includes('cufflink') ||
-      normalized.includes('accessory') ||
-      normalized.includes('accessories')
-    ) {
-      category = 'Accessories';
-      if (normalized.includes('sunglass')) subcategory = 'Eyewear';
-      else if (normalized.includes('wallet')) subcategory = 'Wallets';
-      else if (normalized.includes('belt')) subcategory = 'Belts';
+    const subRes = taxonomyNormalizer.normalizeSubcategory(normalized, category);
+    if (subRes.canonicalSubcategory) {
+      subcategory = subRes.canonicalSubcategory;
+    }
+    if (!category && subRes.canonicalCategory) {
+      category = subRes.canonicalCategory;
     }
 
     // 4. Occasion
@@ -370,20 +290,48 @@ export class MockIntentService implements IIntentProvider {
       gender = 'Men';
     }
 
+    // Destinations & Climate
+    if (normalized.includes('kashmir') || normalized.includes('ladakh') || normalized.includes('manali') || normalized.includes('himalayas')) {
+      if (!occasion.includes('travel')) occasion.push('travel');
+      if (!style.includes('winter')) style.push('winter', 'cold weather');
+    } else if (normalized.includes('goa') || normalized.includes('bali') || normalized.includes('phuket') || normalized.includes('maldives')) {
+      if (!occasion.includes('beach resort')) occasion.push('beach resort');
+      if (!occasion.includes('travel')) occasion.push('travel');
+    }
+
     // 12. Keywords
     const keywords = normalized
       .replace(/[^\w\s]/g, ' ')
       .split(/\s+/)
       .filter(w => w.length > 2 && !['and', 'for', 'the', 'under', 'with', 'need', 'something', 'show', 'find', 'want'].includes(w));
 
+    // Ambiguity / Clarification Detection for vague broad queries
+    let clarificationNeeded = false;
+    let clarificationQuestion: string | undefined = undefined;
+
+    const isVagueTrip =
+      (normalized === 'i need something for a trip' ||
+       normalized === 'something for a trip' ||
+       normalized === 'i need something for vacation' ||
+       normalized === 'for a trip' ||
+       normalized === 'travel outfit') &&
+      !category &&
+      !maxPrice;
+
+    if (isVagueTrip) {
+      clarificationNeeded = true;
+      clarificationQuestion = 'Where are you traveling?';
+    }
+
     // Calculate confidence based on resolved intent criteria
     let confidence = 0.88;
     if (category) confidence += 0.05;
     if (requirements.length > 0) confidence += 0.04;
     if (occasion.length > 0) confidence += 0.03;
+    if (clarificationNeeded) confidence = 0.50;
     confidence = Math.min(0.98, parseFloat(confidence.toFixed(2)));
 
-    return {
+    const rawIntent: ShoppingIntent = {
       category,
       subcategory,
       occasion,
@@ -399,9 +347,12 @@ export class MockIntentService implements IIntentProvider {
       gender,
       keywords,
       confidence,
-      clarificationNeeded: false,
+      clarificationNeeded,
+      clarificationQuestion,
       rawQuery: query
     };
+
+    return taxonomyNormalizer.normalizeIntent(rawIntent);
   }
 }
 

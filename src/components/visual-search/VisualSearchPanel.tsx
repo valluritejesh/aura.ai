@@ -1,14 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Camera,
   Upload,
   X,
   Sparkles,
   ArrowRight,
-  RefreshCw,
-  ImageIcon,
-  Check
+  RefreshCw
 } from 'lucide-react';
 import { useShop } from '../../context/ShopContext';
 
@@ -102,11 +100,21 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
 
     setIsProcessing(true);
     try {
-      const query = customPrompt.trim() || 'Find visually similar products in catalog';
-      await applyNaturalLanguageSearch(query);
+      const query = customPrompt.trim();
+      await applyNaturalLanguageSearch(query, { imageInput: imagePreview });
+      addToast({
+        type: 'ai',
+        title: 'Visual Search Applied',
+        message: 'Extracted visual features and matched with live inventory.'
+      });
       onClose();
     } catch (err) {
       console.error('Visual search failed:', err);
+      addToast({
+        type: 'warning',
+        title: 'Visual Search Error',
+        message: 'Could not process image search. Please try another image.'
+      });
     } finally {
       setIsProcessing(false);
     }
@@ -120,7 +128,7 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="fixed inset-0 bg-black/80 backdrop-blur-md transition-opacity"
+        className="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
       />
 
       <motion.div
@@ -128,30 +136,30 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-        className="relative w-full max-w-lg rounded-3xl glass-panel bg-slate-950/95 border border-slate-700/80 shadow-2xl p-6 sm:p-8 z-10 my-8 text-slate-100"
+        className="relative w-full max-w-lg rounded-3xl bg-[#0B0B0D]/95 border border-[#D6B36A]/35 shadow-2xl p-6 sm:p-8 z-10 my-8 text-[#F7F4EE]"
       >
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-full bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-white transition-all border border-slate-800"
+          className="absolute top-5 right-5 p-2 rounded-full bg-[#111113] hover:bg-[#1C1C22] text-[#C8C2B5] hover:text-white transition-all border border-[#D6B36A]/20"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-500 via-indigo-600 to-purple-600 p-0.5 shadow-glow-cyan">
-            <div className="w-full h-full bg-[#0B0F17] rounded-[14px] flex items-center justify-center">
-              <Camera className="w-6 h-6 text-cyan-400" />
+        <div className="flex items-center gap-3.5 mb-6">
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#D6B36A] via-[#F4DFA6] to-[#EFE9DD] p-0.5 shadow-glow-gold">
+            <div className="w-full h-full bg-[#050505] rounded-[14px] flex items-center justify-center">
+              <Camera className="w-6 h-6 text-[#F4DFA6]" />
             </div>
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-lg font-bold text-white font-display">Visual AI Search</h3>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+              <h3 className="text-lg font-bold text-[#F7F4EE] font-display">Visual AI Search</h3>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D6B36A]/10 text-[#F4DFA6] border border-[#D6B36A]/30">
                 Multimodal Vision
               </span>
             </div>
-            <p className="text-xs text-slate-400">Search by image, silhouette, or style reference</p>
+            <p className="text-xs text-[#9D8148]">Search by image, silhouette, or visual reference</p>
           </div>
         </div>
 
@@ -164,8 +172,8 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
             onClick={() => fileInputRef.current?.click()}
             className={`border-2 border-dashed rounded-3xl p-8 text-center cursor-pointer transition-all ${
               isDragging
-                ? 'border-cyan-400 bg-cyan-950/20'
-                : 'border-slate-800 hover:border-slate-700 bg-slate-900/40 hover:bg-slate-900/60'
+                ? 'border-[#D6B36A] bg-[#D6B36A]/10'
+                : 'border-[#D6B36A]/25 hover:border-[#D6B36A]/60 bg-[#111113]/60 hover:bg-[#111113]/90'
             }`}
           >
             <input
@@ -175,22 +183,22 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
               className="hidden"
               onChange={e => e.target.files?.[0] && handleFileSelected(e.target.files[0])}
             />
-            <div className="w-14 h-14 rounded-2xl bg-slate-800/80 mx-auto flex items-center justify-center mb-3 text-cyan-400">
+            <div className="w-14 h-14 rounded-2xl bg-[#151518] mx-auto flex items-center justify-center mb-3 text-[#D6B36A] border border-[#D6B36A]/20">
               <Upload className="w-6 h-6" />
             </div>
-            <h4 className="text-sm font-bold text-slate-200 mb-1">
-              Drag & Drop your product image
+            <h4 className="text-sm font-bold text-[#F7F4EE] mb-1">
+              Drag & Drop product reference image
             </h4>
-            <p className="text-xs text-slate-400 mb-3">
-              or paste directly from your clipboard (<kbd className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-[10px]">Ctrl+V</kbd>)
+            <p className="text-xs text-[#9E988C] mb-3">
+              or paste directly from clipboard (<kbd className="font-mono bg-[#151518] px-1.5 py-0.5 rounded text-[10px] text-[#F4DFA6] border border-[#D6B36A]/20">Ctrl+V</kbd>)
             </p>
-            <span className="inline-block px-3 py-1 rounded-full bg-slate-800 text-[11px] text-slate-300 font-semibold">
+            <span className="inline-block px-3.5 py-1 rounded-full bg-[#151518] text-[11px] text-[#EFE9DD] font-semibold border border-[#D6B36A]/20">
               Browse Files (PNG, JPG, WEBP)
             </span>
           </div>
         ) : (
           <div className="space-y-4 mb-4">
-            <div className="relative rounded-2xl overflow-hidden border border-slate-700 bg-slate-900 flex items-center justify-center h-48">
+            <div className="relative rounded-2xl overflow-hidden border border-[#D6B36A]/40 bg-[#050505] flex items-center justify-center h-48">
               <img
                 src={imagePreview}
                 alt="Upload preview"
@@ -201,19 +209,19 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
                   setImagePreview(null);
                   setImageName('');
                 }}
-                className="absolute top-3 right-3 p-1.5 rounded-full bg-black/70 hover:bg-black text-slate-300 hover:text-white transition-all"
+                className="absolute top-3 right-3 p-1.5 rounded-full bg-black/80 hover:bg-black text-[#C8C2B5] hover:text-white transition-all border border-[#D6B36A]/20"
                 title="Remove image"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex items-center justify-between text-xs text-slate-400 px-1">
-              <span className="truncate max-w-[240px] font-mono text-[11px] text-slate-300">
+            <div className="flex items-center justify-between text-xs text-[#9D8148] px-1">
+              <span className="truncate max-w-[240px] font-mono text-[11px] text-[#EFE9DD]">
                 {imageName || 'Pasted Image'}
               </span>
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="text-cyan-400 hover:underline flex items-center gap-1 font-semibold"
+                className="text-[#F4DFA6] hover:underline flex items-center gap-1 font-semibold"
               >
                 <RefreshCw className="w-3 h-3" /> Replace
               </button>
@@ -231,7 +239,7 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
         {/* Optional Text Filter (Multimodal Mode C) */}
         {imagePreview && (
           <div className="mt-4 mb-6">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+            <label className="block text-xs font-bold uppercase tracking-wider text-[#C8C2B5] mb-1.5">
               Add Text Request (Optional)
             </label>
             <input
@@ -239,7 +247,7 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
               value={customPrompt}
               onChange={e => setCustomPrompt(e.target.value)}
               placeholder="e.g., 'Find something similar under ₹7,000 in black'..."
-              className="w-full px-4 py-2.5 rounded-xl glass-input text-xs text-slate-100 placeholder-slate-500 focus:outline-none"
+              className="w-full px-4 py-2.5 rounded-xl glass-input text-xs text-[#F7F4EE] placeholder-[#68542A] focus:outline-none"
             />
           </div>
         )}
@@ -249,11 +257,11 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
           <button
             onClick={handleExecuteSearch}
             disabled={isProcessing}
-            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-600 via-indigo-600 to-purple-600 hover:from-cyan-500 hover:to-purple-500 text-white text-xs font-bold shadow-glow-cyan flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#F4DFA6] via-[#D6B36A] to-[#9D8148] text-[#050505] text-xs font-extrabold shadow-glow-gold flex items-center justify-center gap-2 transition-all disabled:opacity-50"
           >
             {isProcessing ? (
               <>
-                <Sparkles className="w-4 h-4 animate-spin" />
+                <Sparkles className="w-4 h-4 animate-spin text-[#050505]" />
                 <span>Analyzing Visual Features & Matching...</span>
               </>
             ) : (

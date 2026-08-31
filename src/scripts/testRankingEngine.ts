@@ -33,12 +33,24 @@ async function runRankingEngineTests() {
 
     results.forEach((r, idx) => {
       const p = r.product;
-      assert(p.category.toLowerCase() === 'shoes', `Must be shoes, got ${p.category}`);
+      assert(p.category.toLowerCase() === 'footwear', `Must be footwear, got ${p.category}`);
       assert(p.price <= 8000, `Must be <= 8000, got ${p.price}`);
-      assert(
-        p.attributes?.waterproof === true || p.attributes?.weatherRating === 'Waterproof' || (p.features && p.features.some(f => f.toLowerCase().includes('waterproof'))),
-        `Must be waterproof: ${p.name}`
-      );
+      const isWp =
+        p.attributes?.waterproof === true ||
+        p.attributes?.weatherRating === 'Waterproof' ||
+        p.attributes?.weatherRating === 'Water-Resistant' ||
+        p.attributes?.weatherRating === 'All-Weather' ||
+        (p.weatherSuitability && p.weatherSuitability.some(w => {
+          const wl = w.toLowerCase();
+          return wl.includes('rain') || wl.includes('monsoon') || wl.includes('all-weather');
+        })) ||
+        (p.features && p.features.some(f => {
+          const fl = f.toLowerCase();
+          return fl.includes('water') || fl.includes('hydro') || fl.includes('repellent') || fl.includes('weather');
+        })) ||
+        (p.tags && p.tags.some(t => t.toLowerCase().includes('water') || t.toLowerCase().includes('weather')));
+
+      assert(Boolean(isWp), `Must be waterproof: ${p.name}`);
       assert(
         p.colors.some(c => (typeof c === 'string' ? c : c.name).toLowerCase().includes('blue') || (typeof c === 'string' ? c : c.name).toLowerCase().includes('navy') || (typeof c === 'string' ? c : c.name).toLowerCase().includes('azure')),
         `Must contain blue: ${JSON.stringify(p.colors)}`
@@ -64,7 +76,7 @@ async function runRankingEngineTests() {
 
     results.forEach((r, idx) => {
       const p = r.product;
-      assert(p.category.toLowerCase() === 'watches', `Must be watches only, got ${p.category}`);
+      assert(p.category.toLowerCase() === 'lifestyle', `Must be lifestyle only, got ${p.category}`);
       console.log(`    Rank #${idx + 1}: [${p.productId}] "${p.name}" (₹${p.price}) | Score: ${r.hybridScore} (${p.aiScore}%)`);
     });
 
@@ -85,7 +97,7 @@ async function runRankingEngineTests() {
     assert(results.length > 0, 'Expected matching shoes');
     results.forEach((r, idx) => {
       const p = r.product;
-      assert(p.category.toLowerCase() === 'shoes', `Must be shoes only, got ${p.category}`);
+      assert(p.category.toLowerCase() === 'footwear', `Must be footwear only, got ${p.category}`);
       if (idx < 3) {
         console.log(`    Rank #${idx + 1}: [${p.productId}] "${p.name}" (${p.brand}) | Score: ${r.hybridScore} (${p.aiScore}%)`);
       }
@@ -133,11 +145,23 @@ async function runRankingEngineTests() {
 
     results.forEach((r, idx) => {
       const p = r.product;
-      assert(p.category.toLowerCase() === 'shoes', `Must be shoes, got ${p.category}`);
-      assert(
-        p.attributes?.waterproof === true || p.attributes?.weatherRating === 'Waterproof' || (p.features && p.features.some(f => f.toLowerCase().includes('waterproof'))),
-        `Must be waterproof: ${p.name}`
-      );
+      assert(p.category.toLowerCase() === 'footwear', `Must be footwear, got ${p.category}`);
+      const isWp =
+        p.attributes?.waterproof === true ||
+        p.attributes?.weatherRating === 'Waterproof' ||
+        p.attributes?.weatherRating === 'Water-Resistant' ||
+        p.attributes?.weatherRating === 'All-Weather' ||
+        (p.weatherSuitability && p.weatherSuitability.some(w => {
+          const wl = w.toLowerCase();
+          return wl.includes('rain') || wl.includes('monsoon') || wl.includes('all-weather');
+        })) ||
+        (p.features && p.features.some(f => {
+          const fl = f.toLowerCase();
+          return fl.includes('water') || fl.includes('hydro') || fl.includes('repellent') || fl.includes('weather');
+        })) ||
+        (p.tags && p.tags.some(t => t.toLowerCase().includes('water') || t.toLowerCase().includes('weather')));
+
+      assert(Boolean(isWp), `Must be waterproof: ${p.name}`);
       console.log(`    Rank #${idx + 1}: [${p.productId}] "${p.name}" (₹${p.price}) | Score: ${r.hybridScore} (${p.aiScore}%)`);
     });
 

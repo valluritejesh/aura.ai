@@ -5,6 +5,7 @@ import { PersonalizedRankedProduct } from '../../services/personalization/Person
 import { UserTasteProfile } from '../../types/userProfile';
 import { VisualProductFeatures, InputDiscoveryMode } from '../../types/multimodal';
 import { CartActionIntent, CartValidationResult, CartSummary, OrderPreview } from '../../types/cart';
+import { AgentUIAction, ExtractedEntitiesSummary } from '../../types/agent';
 
 export interface ExecutionTraceStep {
   node: string;
@@ -18,6 +19,8 @@ export interface SessionHistoryEntry {
   query: string;
   intent?: ShoppingIntent;
   timestamp: number;
+  selectedProductId?: string;
+  candidateProductIds?: string[];
 }
 
 export interface ShoppingAgentState {
@@ -28,22 +31,28 @@ export interface ShoppingAgentState {
   inputMode: InputDiscoveryMode;
   sessionHistory: SessionHistoryEntry[];
 
+  // Active Context Passed from UI / ShopContext
+  selectedProduct?: Product | null;
+  currentProducts?: Product[];
+
   // User Context
   userProfile?: UserTasteProfile;
 
-  // Cart & Order Agent State (Phase 10)
+  // Cart & Order Agent State
   cartAction?: CartActionIntent;
   targetSku?: string;
   cartValidation?: CartValidationResult;
   cartSummary?: CartSummary;
   orderPreview?: OrderPreview;
 
-  // Intent & Visual Understanding
+  // Intent, Entities & Visual Understanding
   intent?: ShoppingIntent | null;
+  extractedEntities?: ExtractedEntitiesSummary;
   visualFeatures?: VisualProductFeatures;
   hardFilterCriteria?: ProductFilterCriteria;
   clarificationNeeded: boolean;
   clarificationQuestion?: string;
+  clarificationOptions?: string[];
 
   // Intermediate Product Pipeline
   candidateProducts: Product[];
@@ -59,6 +68,7 @@ export interface ShoppingAgentState {
   // Output & Observability
   response?: string;
   suggestedFollowUps: string[];
+  uiAction?: AgentUIAction;
   errors: string[];
   executionTrace: ExecutionTraceStep[];
   totalDurationMs: number;
@@ -68,7 +78,9 @@ export function createInitialAgentState(
   query: string,
   sessionHistory: SessionHistoryEntry[] = [],
   userProfile?: UserTasteProfile,
-  imageInput?: string
+  imageInput?: string,
+  selectedProduct?: Product | null,
+  currentProducts?: Product[]
 ): ShoppingAgentState {
   let inputMode: InputDiscoveryMode = 'TEXT';
   if (imageInput && query.trim()) {
@@ -83,6 +95,8 @@ export function createInitialAgentState(
     imageInput,
     inputMode,
     sessionHistory,
+    selectedProduct,
+    currentProducts: currentProducts ? [...currentProducts] : [],
     userProfile,
     intent: null,
     hardFilterCriteria: {},

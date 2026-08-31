@@ -77,6 +77,9 @@ export class UserTasteProfileService {
     if (extra?.category) event.category = extra.category;
 
     this.events.push(event);
+    if (this.events.length > 100) {
+      this.events = this.events.slice(-100);
+    }
     this.cachedProfile = null; // Invalidate profile cache
     this.saveToStorage();
   }
@@ -85,7 +88,7 @@ export class UserTasteProfileService {
    * Directly sets events (useful for simulations / testing).
    */
   setEvents(events: UserBehaviorEvent[]): void {
-    this.events = [...events];
+    this.events = events.slice(-100);
     this.cachedProfile = null;
     this.saveToStorage();
   }

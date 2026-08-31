@@ -28,11 +28,14 @@ import {
   routeAfterInventoryValidation
 } from '../routing/shoppingRoutes';
 import { UserTasteProfile } from '../../types/userProfile';
+import { CanonicalAgentResult, AgentUIAction } from '../../types/agent';
+import { Product } from '../../types/product';
 
 export interface GraphExecutionResult {
   state: ShoppingAgentState;
   success: boolean;
   totalDurationMs: number;
+  result: CanonicalAgentResult;
 }
 
 export class ShoppingAgentGraph {
@@ -46,6 +49,8 @@ export class ShoppingAgentGraph {
       sessionHistory?: SessionHistoryEntry[];
       userProfile?: UserTasteProfile;
       imageInput?: string;
+      selectedProduct?: Product | null;
+      currentProducts?: Product[];
     }
   ): Promise<GraphExecutionResult> {
     const overallStart = Date.now();
@@ -53,7 +58,9 @@ export class ShoppingAgentGraph {
       query,
       options?.sessionHistory || [],
       options?.userProfile,
-      options?.imageInput
+      options?.imageInput,
+      options?.selectedProduct,
+      options?.currentProducts
     );
 
     try {
@@ -67,13 +74,26 @@ export class ShoppingAgentGraph {
       }
 
       // ==========================================
-      // PRODUCT DISCOVERY PIPELINE
+      // PRODUCT DISCOVERY & CONVERSATIONAL PIPELINE
       // ==========================================
 
       // 2. Node: understandIntent (if text is present)
       if (state.query && state.query.trim().length > 0) {
         const intentUpdate = await understandIntentNode(state);
         state = { ...state, ...intentUpdate };
+      }
+
+      // Short-circuit for direct UI actions (Studio / Product Selection)
+      if (state.uiAction && (state.uiAction.type === 'OPEN_STUDIO' || state.uiAction.type === 'SELECT_PRODUCT')) {
+        const genUpdate = await generateResponseNode(state);
+        state = { ...state, ...genUpdate };
+        state.totalDurationMs = Date.now() - overallStart;
+        return {
+          state,
+          success: true,
+          totalDurationMs: state.totalDurationMs,
+          result: this.toCanonicalResult(state)
+        };
       }
 
       // 3. Node: understandImage (if image is present)
@@ -93,7 +113,12 @@ export class ShoppingAgentGraph {
         const clarifyUpdate = await clarificationResponseNode(state);
         state = { ...state, ...clarifyUpdate };
         state.totalDurationMs = Date.now() - overallStart;
-        return { state, success: true, totalDurationMs: state.totalDurationMs };
+        return {
+          state,
+          success: true,
+          totalDurationMs: state.totalDurationMs,
+          result: this.toCanonicalResult(state)
+        };
       }
 
       // 5. Node: Retrieval (Multimodal or Hybrid Semantic)
@@ -130,14 +155,24 @@ export class ShoppingAgentGraph {
       }
 
       state.totalDurationMs = Date.now() - overallStart;
-      return { state, success: true, totalDurationMs: state.totalDurationMs };
+      return {
+        state,
+        success: true,
+        totalDurationMs: state.totalDurationMs,
+        result: this.toCanonicalResult(state)
+      };
     } catch (err: any) {
       console.error('[ShoppingAgentGraph] Graph Execution Error:', err);
       state.errors.push(err?.message || String(err));
       const errorUpdate = await errorHandlerNode(state);
       state = { ...state, ...errorUpdate };
       state.totalDurationMs = Date.now() - overallStart;
-      return { state, success: false, totalDurationMs: state.totalDurationMs };
+      return {
+        state,
+        success: false,
+        totalDurationMs: state.totalDurationMs,
+        result: this.toCanonicalResult(state)
+      };
     }
   }
 
@@ -163,7 +198,7 @@ export class ShoppingAgentGraph {
       const clarifyUpdate = await cartClarificationNode(state);
       state = { ...state, ...clarifyUpdate };
       state.totalDurationMs = Date.now() - overallStart;
-      return { state, success: true, totalDurationMs: state.totalDurationMs };
+      return { state, success: true, totalDurationMs: state.totalDurationMs, result: this.toCanonicalResult(state) };
     }
 
     // 3. Prepare Order Branch
@@ -171,7 +206,7 @@ export class ShoppingAgentGraph {
       const prepUpdate = await prepareOrderNode(state);
       state = { ...state, ...prepUpdate };
       state.totalDurationMs = Date.now() - overallStart;
-      return { state, success: true, totalDurationMs: state.totalDurationMs };
+      return { state, success: true, totalDurationMs: state.totalDurationMs, result: this.toCanonicalResult(state) };
     }
 
     // 4. Validate Cart against ERP
@@ -187,7 +222,42 @@ export class ShoppingAgentGraph {
     state = { ...state, ...calcUpdate };
 
     state.totalDurationMs = Date.now() - overallStart;
-    return { state, success: true, totalDurationMs: state.totalDurationMs };
+    return { state, success: true, totalDurationMs: state.totalDurationMs, result: this.toCanonicalResult(state) };
+  }
+
+  private toCanonicalResult(state: ShoppingAgentState): CanonicalAgentResult {
+    const topPick = state.validInventoryProducts.length > 0 ? state.validInventoryProducts[0] : undefined;
+    const action: AgentUIAction = state.uiAction || (
+      state.clarificationNeeded
+        ? { type: 'CLARIFICATION', label: 'Clarification Needed' }
+        : state.cartAction
+        ? { type: 'ADD_TO_CART', targetSku: state.targetSku }
+        : state.validInventoryProducts.length === 0
+        ? { type: 'NO_RESULTS', label: 'No Results' }
+        : { type: 'DISCOVERY', targetProductId: topPick?.productId, label: 'View Results' }
+    );
+
+    return {
+      requestId: state.requestId,
+      query: state.query,
+      intent: state.intent || null,
+      visualFeatures: state.visualFeatures,
+      extractedEntities: state.extractedEntities || {},
+      products: state.validInventoryProducts,
+      totalMatches: state.validInventoryProducts.length,
+      topPick,
+      conversationalResponse: state.response || '',
+      suggestedFollowUps: state.suggestedFollowUps,
+      clarificationNeeded: state.clarificationNeeded,
+      clarificationQuestion: state.clarificationQuestion,
+      clarificationOptions: state.clarificationOptions,
+      action,
+      cartSummary: state.cartSummary,
+      orderPreview: state.orderPreview,
+      executionTrace: state.executionTrace,
+      totalDurationMs: state.totalDurationMs,
+      errors: state.errors
+    };
   }
 
   private isCartIntent(query: string): boolean {

@@ -1,5 +1,6 @@
 import { Product, ProductFilterCriteria } from '../types/product';
 import { MOCK_PRODUCTS_CATALOG } from '../data/mockProductCatalog';
+import { taxonomyNormalizer } from '../services/taxonomy/TaxonomyNormalizer';
 
 export interface IProductRepository {
   getAll(): Promise<Product[]>;
@@ -27,7 +28,8 @@ export class MockProductRepository implements IProductRepository {
   }
 
   async getByCategory(category: string): Promise<Product[]> {
-    const norm = category.toLowerCase().trim();
+    const canonical = taxonomyNormalizer.normalizeCategory(category) || category;
+    const norm = canonical.toLowerCase().trim();
     return this.products.filter(
       p => p.category.toLowerCase() === norm || (p.tags && p.tags.some(t => t.toLowerCase() === norm))
     );
@@ -48,13 +50,30 @@ export class MockProductRepository implements IProductRepository {
       return [...this.products];
     }
 
-    const tokens = query
-      .toLowerCase()
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean);
+    const rawLower = query.toLowerCase().trim();
+    const stopWords = new Set([
+      'a', 'an', 'the', 'for', 'in', 'of', 'with', 'and', 'or', 'to', 'some',
+      'something', 'me', 'i', 'need', 'find', 'looking', 'who', 'loves', 'like'
+    ]);
 
-    return this.products.filter(product => {
+    // Extract price constraints if present in query like "under 5000" or "under ₹3000"
+    let maxPriceConstraint: number | null = null;
+    const priceMatch = rawLower.match(/under\s*(?:₹|rs\.?|inr)?\s*(\d+)/i) || rawLower.match(/(?:below|less than)\s*(?:₹|rs\.?|inr)?\s*(\d+)/i);
+    if (priceMatch) {
+      maxPriceConstraint = parseInt(priceMatch[1], 10);
+    }
+
+    const tokens = rawLower
+      .replace(/[^\w\s₹]/g, ' ')
+      .split(/\s+/)
+      .filter(t => t.length > 1 && !stopWords.has(t) && isNaN(Number(t)));
+
+    if (tokens.length === 0 && maxPriceConstraint !== null) {
+      return this.products.filter(p => p.price <= maxPriceConstraint!);
+    }
+
+    // Score products based on keyword and semantic matches
+    const scoredProducts = this.products.map(product => {
       const searchBlob = [
         product.name,
         product.brand,
@@ -62,17 +81,43 @@ export class MockProductRepository implements IProductRepository {
         product.subcategory,
         product.description,
         product.shortDescription,
+        product.semanticDescription || '',
         product.material,
+        ...(product.materials || []),
         ...(product.features || []),
         ...(product.tags || []),
+        ...(product.searchKeywords || []),
         ...(product.occasion || []),
-        ...(product.style || [])
+        ...(product.occasions || []),
+        ...(product.style || []),
+        ...(product.useCases || []),
+        ...(product.weatherSuitability || []),
+        Array.isArray(product.season) ? product.season.join(' ') : (product.season || '')
       ]
         .join(' ')
         .toLowerCase();
 
-      return tokens.every(token => searchBlob.includes(token));
+      let matchCount = 0;
+      for (const token of tokens) {
+        if (searchBlob.includes(token)) {
+          matchCount++;
+        }
+      }
+
+      // If price constraint is violated, lower priority or filter out
+      if (maxPriceConstraint !== null && product.price > maxPriceConstraint) {
+        matchCount = 0;
+      }
+
+      return { product, matchCount, totalTokens: tokens.length };
     });
+
+    const matching = scoredProducts
+      .filter(item => item.matchCount > 0)
+      .sort((a, b) => b.matchCount - a.matchCount || b.product.popularityScore - a.product.popularityScore)
+      .map(item => item.product);
+
+    return matching.length > 0 ? matching : [...this.products].slice(0, 24);
   }
 
   /**
@@ -82,26 +127,34 @@ export class MockProductRepository implements IProductRepository {
   async filter(criteria: ProductFilterCriteria): Promise<Product[]> {
     let result = [...this.products];
 
-    // 1. Hard Constraint: Category
+    // 1. Hard Constraint: Category (Normalized with canonical synonyms)
     if (criteria.category && criteria.category.length > 0) {
-      const cats = criteria.category.map(c => c.toLowerCase().trim());
-      result = result.filter(p =>
-        cats.some(c => p.category.toLowerCase() === c || p.category.toLowerCase().includes(c))
-      );
+      const canonicalCats = criteria.category.map(c => {
+        const norm = taxonomyNormalizer.normalizeCategory(c);
+        return (norm || c).toLowerCase().trim();
+      });
+      result = result.filter(p => {
+        const pCat = p.category.toLowerCase().trim();
+        return canonicalCats.some(c => pCat === c || pCat.includes(c) || c.includes(pCat));
+      });
     }
 
     // 2. Hard Constraint: Subcategory
     if (criteria.subcategory && criteria.subcategory.length > 0) {
-      const subcats = criteria.subcategory.map(s => s.toLowerCase().trim());
-      result = result.filter(p =>
-        subcats.some(
+      const subcats = criteria.subcategory.map(s => {
+        const subRes = taxonomyNormalizer.normalizeSubcategory(s);
+        return (subRes.canonicalSubcategory || s).toLowerCase().trim();
+      });
+      result = result.filter(p => {
+        const pSub = p.subcategory.toLowerCase().trim();
+        return subcats.some(
           sc =>
-            p.subcategory.toLowerCase() === sc ||
-            p.subcategory.toLowerCase().includes(sc) ||
-            sc.includes(p.subcategory.toLowerCase()) ||
+            pSub === sc ||
+            pSub.includes(sc) ||
+            sc.includes(pSub) ||
             (p.tags && p.tags.some(t => t.toLowerCase() === sc || t.toLowerCase().includes(sc)))
-        )
-      );
+        );
+      });
     }
 
     // 3. Hard Constraint: Brand
@@ -162,13 +215,30 @@ export class MockProductRepository implements IProductRepository {
       });
     }
 
-    // 7. Hard Constraint: Waterproof (Strict Waterproof Protection)
+    // 7. Hard Constraint: Waterproof (Comprehensive Weather/Water Resistance Check)
     if (criteria.waterproofOnly) {
       result = result.filter(
         p =>
           p.attributes?.waterproof === true ||
           p.attributes?.weatherRating === 'Waterproof' ||
-          (p.features && p.features.some(f => f.toLowerCase().includes('waterproof')))
+          p.attributes?.weatherRating === 'Water-Resistant' ||
+          p.attributes?.weatherRating === 'All-Weather' ||
+          (p.features && p.features.some(f => {
+            const fl = f.toLowerCase();
+            return fl.includes('waterproof') || fl.includes('water-resistant') || fl.includes('water-repellent') || fl.includes('hydroshield') || fl.includes('weatherproof');
+          })) ||
+          (p.weatherSuitability && p.weatherSuitability.some(w => {
+            const wl = w.toLowerCase();
+            return wl.includes('rain') || wl.includes('monsoon') || wl.includes('all-weather');
+          })) ||
+          (p.searchKeywords && p.searchKeywords.some(k => {
+            const kl = k.toLowerCase();
+            return kl.includes('waterproof') || kl.includes('water-resistant') || kl.includes('water-repellent');
+          })) ||
+          (p.tags && p.tags.some(t => {
+            const tl = t.toLowerCase();
+            return tl.includes('waterproof') || tl.includes('water-resistant') || tl.includes('rain') || tl.includes('weatherproof');
+          }))
       );
     }
 
@@ -197,7 +267,7 @@ export class MockProductRepository implements IProductRepository {
 
     // 11. Search Query Tokens
     if (criteria.searchQuery && criteria.searchQuery.trim() !== '') {
-      const tokens = criteria.searchQuery.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      const qTokens = criteria.searchQuery.toLowerCase().trim().split(/\s+/).filter(Boolean);
       result = result.filter(product => {
         const searchBlob = [
           product.name,
@@ -205,59 +275,23 @@ export class MockProductRepository implements IProductRepository {
           product.category,
           product.subcategory,
           product.description,
+          product.shortDescription,
+          product.semanticDescription || '',
           product.material,
+          ...(product.materials || []),
           ...(product.features || []),
           ...(product.tags || []),
+          ...(product.searchKeywords || []),
           ...(product.occasion || []),
-          ...(product.style || [])
+          ...(product.style || []),
+          ...(product.useCases || []),
+          ...(product.weatherSuitability || [])
         ]
           .join(' ')
           .toLowerCase();
 
-        return tokens.every(token => searchBlob.includes(token));
+        return qTokens.some(token => searchBlob.includes(token));
       });
-    }
-
-    // 12. Style (Soft/Semi-hard preference)
-    if (criteria.style && criteria.style.length > 0) {
-      const styles = criteria.style.map(s => s.toLowerCase());
-      result = result.filter(p =>
-        styles.some(reqStyle =>
-          p.style.some(s => {
-            const low = s.toLowerCase();
-            return (
-              low.includes(reqStyle) ||
-              reqStyle.includes(low) ||
-              (reqStyle === 'premium' && (low === 'luxury' || low === 'heritage' || low === 'classic')) ||
-              (reqStyle === 'affordable' && p.price <= 7000)
-            );
-          })
-        )
-      );
-    }
-
-    // 13. Occasion (Soft/Semi-hard preference)
-    if (criteria.occasion && criteria.occasion.length > 0) {
-      const occs = criteria.occasion.map(o => o.toLowerCase());
-      result = result.filter(p =>
-        occs.some(reqOcc =>
-          (p.occasion || []).some(o => {
-            const low = o.toLowerCase();
-            return (
-              low.includes(reqOcc) ||
-              reqOcc.includes(low) ||
-              (reqOcc.includes('wedding') && (low.includes('wedding') || low.includes('formal') || low.includes('celebration'))) ||
-              (reqOcc.includes('trip') && (low.includes('travel') || low.includes('vacation') || low.includes('journey') || low.includes('daily') || low.includes('running'))) ||
-              (reqOcc.includes('travel') && (low.includes('travel') || low.includes('vacation') || low.includes('daily') || low.includes('walking') || low.includes('lifestyle') || low.includes('running') || low.includes('marathon'))) ||
-              (reqOcc.includes('fitness') && (low.includes('gym') || low.includes('workout') || low.includes('running')))
-            );
-          }) ||
-          (p.tags || []).some(t => {
-            const low = t.toLowerCase();
-            return low.includes(reqOcc) || reqOcc.includes(low) || (reqOcc === 'travel' && (low === 'packable' || low === 'lightweight' || low === 'versatile' || low === 'running'));
-          })
-        )
-      );
     }
 
     return result;
@@ -265,3 +299,4 @@ export class MockProductRepository implements IProductRepository {
 }
 
 export const productRepository = new MockProductRepository();
+

@@ -5,7 +5,9 @@ export async function classifyInputNode(state: ShoppingAgentState): Promise<Part
   const startedAt = Date.now();
 
   let mode: InputDiscoveryMode = 'TEXT';
-  if (state.imageInput && state.query && state.query.trim().length > 0) {
+  const cleanQuery = (state.query || '').trim();
+
+  if (state.imageInput && cleanQuery.length > 0) {
     mode = 'MULTIMODAL';
   } else if (state.imageInput) {
     mode = 'IMAGE';
@@ -21,7 +23,7 @@ export async function classifyInputNode(state: ShoppingAgentState): Promise<Part
         startedAt,
         completedAt,
         durationMs: completedAt - startedAt,
-        details: { mode, hasImage: Boolean(state.imageInput), queryLength: state.query.length }
+        details: { mode, hasImage: Boolean(state.imageInput), queryLength: cleanQuery.length }
       }
     ]
   };

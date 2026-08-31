@@ -239,13 +239,31 @@ export class CartService {
     warehouseId?: string,
     warehouseLocation?: string
   ): Promise<{ success: boolean; cart: CartSummary; message: string }> {
+    const validQty = Math.max(1, Math.floor(quantity || 1));
+    if (!sku || sku.trim().length === 0) {
+      return {
+        success: false,
+        cart: this.getCartSummary(),
+        message: 'Cannot add item to bag: Invalid SKU.'
+      };
+    }
+
     const erpAvail = await this.erp.getAvailability(sku);
+    if (!erpAvail.isAvailable || erpAvail.totalQuantityAvailable <= 0) {
+      return {
+        success: false,
+        cart: this.getCartSummary(),
+        message: `Cannot add to bag: SKU ${sku} is currently out of stock.`
+      };
+    }
+
     const unitPrice = erpAvail.effectivePrice || product.price;
 
     const existing = this.items.get(sku);
     if (existing) {
-      existing.quantity += quantity;
+      existing.quantity += validQty;
       existing.totalPrice = existing.quantity * unitPrice;
+      existing.inventoryStatus = erpAvail.status;
       existing.lastVerifiedAt = new Date().toISOString();
     } else {
       const topWh = erpAvail.availableWarehouses[0];
@@ -256,12 +274,12 @@ export class CartService {
         name: product.name,
         brand: product.brand,
         image: product.thumbnail || product.images?.[0] || '',
-        quantity,
+        quantity: validQty,
         selectedSize: size,
         selectedColor: color,
         unitPrice,
         originalPrice: product.originalPrice,
-        totalPrice: unitPrice * quantity,
+        totalPrice: unitPrice * validQty,
         inventoryStatus: erpAvail.status,
         warehouseId: warehouseId || topWh?.warehouseId || 'HYD-01',
         warehouseLocation: warehouseLocation || topWh?.location || 'Hyderabad',
@@ -274,7 +292,7 @@ export class CartService {
     return {
       success: true,
       cart: this.getCartSummary(),
-      message: `Added ${quantity}x ${product.name} (${color}, Size ${size}) to your bag.`
+      message: `Added ${validQty}x ${product.name} (${color}, Size ${size}) to your bag.`
     };
   }
 

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, ShoppingBag, Heart, Search, Menu, X, User, Camera } from 'lucide-react';
+import { Sparkles, ShoppingBag, Heart, Search, Menu, X, User, Camera, Activity } from 'lucide-react';
 import { useShop } from '../../context/ShopContext';
 import { useAI } from '../../context/AIContext';
 import { StyleProfileModal } from '../profile/StyleProfileModal';
 import { VisualSearchPanel } from '../visual-search/VisualSearchPanel';
+import { CatalogDiagnosticsModal } from '../discovery/CatalogDiagnosticsModal';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export const Navbar: React.FC = () => {
@@ -22,8 +23,10 @@ export const Navbar: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isVisualSearchOpen, setIsVisualSearchOpen] = useState(false);
+  const [isDiagnosticsOpen, setIsDiagnosticsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+
 
   useEffect(() => {
     const handleScroll = () => {
@@ -77,17 +80,17 @@ export const Navbar: React.FC = () => {
                 }}
                 className="group flex items-center gap-2.5 text-left focus:outline-none"
               >
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-cyan-400 p-0.5 shadow-glow-indigo transition-transform duration-300 group-hover:scale-105">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-400 via-indigo-500 to-purple-500 p-0.5 shadow-glow-indigo transition-transform duration-300 group-hover:scale-105">
                   <div className="w-full h-full bg-[#0B0F17] rounded-[10px] flex items-center justify-center">
-                    <Sparkles className="w-4 h-4 text-cyan-400 transition-transform duration-500 group-hover:rotate-12" />
+                    <Sparkles className="w-4 h-4 text-cyan-300 transition-transform duration-500 group-hover:rotate-12" />
                   </div>
                 </div>
                 <div>
                   <span className="text-xl sm:text-2xl font-black tracking-tight font-display text-white group-hover:text-cyan-300 transition-colors">
-                    SHOPMIND
+                    AURA
                   </span>
                   <span className="block text-[8px] uppercase tracking-[0.25em] text-slate-400 font-semibold -mt-1">
-                    AI Commerce Studio
+                    Discovery Agent
                   </span>
                 </div>
               </button>
@@ -125,6 +128,15 @@ export const Navbar: React.FC = () => {
                 >
                   <Sparkles className="w-3 h-3 text-indigo-400" />
                   <span>For You</span>
+                </button>
+                <button
+                  onClick={() => setIsDiagnosticsOpen(true)}
+                  className="px-3 py-1.5 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-cyan-300 border border-indigo-500/30 transition-all flex items-center gap-1.5 text-[11px] font-mono font-medium ml-2"
+                  title="View 1,000+ Product Catalog Telemetry & Benchmark Query Tester"
+                >
+                  <Activity className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
+                  <span>Diagnostics</span>
+                  <span className="px-1.5 py-0.2 rounded-full bg-cyan-500/20 text-[9px] font-bold text-cyan-300">1,168</span>
                 </button>
               </nav>
             </div>
@@ -319,6 +331,10 @@ export const Navbar: React.FC = () => {
 
       {/* Visual Search Modal */}
       <VisualSearchPanel isOpen={isVisualSearchOpen} onClose={() => setIsVisualSearchOpen(false)} />
+
+      {/* Catalog Telemetry & Diagnostics Modal */}
+      <CatalogDiagnosticsModal isOpen={isDiagnosticsOpen} onClose={() => setIsDiagnosticsOpen(false)} />
     </>
   );
 };
+

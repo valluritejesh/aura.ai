@@ -7,7 +7,18 @@ interface FilterSidebarProps {
   onCloseMobile?: () => void;
 }
 
-const CATEGORY_OPTIONS = ['Fashion', 'Travel', 'Fitness', 'Watches', 'Shoes', 'Accessories'];
+const CATEGORY_OPTIONS = [
+  'Fashion',
+  'Footwear',
+  'Bags & Accessories',
+  'Electronics',
+  'Travel & Outdoor',
+  'Sports & Fitness',
+  'Home',
+  'Beauty & Grooming',
+  'Gaming',
+  'Lifestyle'
+];
 const COLOR_OPTIONS = [
   { name: 'Blue', hex: '#2563EB' },
   { name: 'Navy', hex: '#1E293B' },
@@ -18,7 +29,7 @@ const COLOR_OPTIONS = [
   { name: 'Red', hex: '#DC2626' }
 ];
 const SIZE_OPTIONS = ['S', 'M', 'L', 'XL', '7', '8', '9', '10', '11', '38mm', '40mm', '42mm', 'One Size'];
-const OCCASION_OPTIONS = ['coastal wedding', 'wedding', 'beach resort', 'office', 'gym', 'travel', 'gifts'];
+const OCCASION_OPTIONS = ['beach wedding', 'wedding', 'monsoon', 'gym', 'travel', 'date night', 'college', 'home office'];
 
 export const FilterSidebar: React.FC<FilterSidebarProps> = ({
   isMobileDrawer = false,
@@ -152,18 +163,18 @@ export const FilterSidebar: React.FC<FilterSidebarProps> = ({
         <input
           type="range"
           min="1000"
-          max="25000"
-          step="500"
+          max="150000"
+          step="1000"
           value={filters.priceRange[1]}
           onChange={e =>
             setFilters(prev => ({ ...prev, priceRange: [0, parseInt(e.target.value, 10)] }))
           }
           className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-500"
         />
-        <div className="flex justify-between text-[10px] text-slate-500 mt-1">
+        <div className="flex justify-between text-[10px] text-slate-500 mt-1 font-mono">
           <span>₹1,000</span>
-          <span>₹12,000</span>
-          <span>₹25,000</span>
+          <span>₹75,000</span>
+          <span>₹150,000</span>
         </div>
       </div>
 
