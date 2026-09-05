@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Compass, Sparkles } from 'lucide-react';
+import { ArrowLeft, Compass, Sparkles, Sliders } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { Product } from '../../types';
 import { ProductViewer360 } from './ProductViewer360';
@@ -27,7 +27,7 @@ export const ProductStudio: React.FC<ProductStudioProps> = ({
       const first = product.colors[0];
       return typeof first === 'string' ? first : first.name;
     }
-    return 'Standard Obsidian';
+    return 'Standard';
   });
 
   const [selectedSize, setSelectedSize] = useState<string>(() => {
@@ -45,7 +45,7 @@ export const ProductStudio: React.FC<ProductStudioProps> = ({
     if (product.materials && product.materials.length > 0) {
       return product.materials[0];
     }
-    return product.material || 'Engineered Performance Composite';
+    return product.material || 'Premium Composite';
   });
 
   const handleBack = () => {
@@ -59,32 +59,32 @@ export const ProductStudio: React.FC<ProductStudioProps> = ({
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.98 }}
       transition={{ duration: 0.3 }}
-      className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10 space-y-8"
+      className="relative w-full max-w-5xl mx-auto space-y-6"
     >
-      {/* Top Studio Breadcrumbs & Status Bar in Luxury Glass */}
-      <div className="flex items-center justify-between pb-4 border-b border-[#D6B36A]/15">
+      {/* Top Studio Breadcrumbs & Status Bar */}
+      <div className="flex items-center justify-between pb-3 border-b border-slate-200">
         <button
           onClick={handleBack}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0B0B0D]/90 hover:bg-[#151518] border border-[#D6B36A]/20 text-xs font-mono text-[#EFE9DD] hover:text-[#F4DFA6] hover:border-[#D6B36A] transition-all shadow-hud-card"
+          className="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-purple-700 transition-colors shadow-2xs"
         >
-          <ArrowLeft className="w-4 h-4 text-[#D6B36A]" />
-          <span>RETURN TO DISCOVERY FIELD</span>
+          <ArrowLeft className="w-4 h-4 text-purple-600" />
+          <span>Back to Discovery</span>
         </button>
 
         <div className="flex items-center gap-3">
-          <div className="hidden sm:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#D6B36A]/10 border border-[#D6B36A]/30 text-[11px] font-mono text-[#F4DFA6]">
-            <Compass className="w-3.5 h-3.5 text-[#D6B36A] animate-spin-slow" />
-            <span>AURA 3D PRODUCT STUDIO ACTIVE</span>
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1 rounded-full bg-purple-50 border border-purple-200 text-[11px] font-semibold text-purple-700">
+            <Sliders className="w-3.5 h-3.5 text-purple-600" />
+            <span>AURA Product Studio</span>
           </div>
 
-          <div className="px-3.5 py-1 rounded-full bg-[#0B0B0D] border border-[#D6B36A]/20 text-[11px] font-mono text-[#9D8148]">
-            SHOWROOM REF: <strong className="text-[#F7F4EE]">{product.productId}</strong>
+          <div className="px-3 py-1 rounded-full bg-white border border-slate-200 text-[11px] text-slate-500 font-medium">
+            SKU: <strong className="text-slate-900 font-mono">{product.productId}</strong>
           </div>
         </div>
       </div>
 
-      {/* Main Studio Grid: Left 360 Turntable (7 Cols) + Right Variant Deck (5 Cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* Main Studio Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: 360 Draggable Product Viewer */}
         <div className="lg:col-span-7">
           <ProductViewer360
@@ -94,7 +94,7 @@ export const ProductStudio: React.FC<ProductStudioProps> = ({
           />
         </div>
 
-        {/* Right Column: Surrounding HUD Variant & Config Deck */}
+        {/* Right Column: Variant & Config Deck */}
         <div className="lg:col-span-5">
           <VariantDeck
             product={product}
@@ -109,23 +109,23 @@ export const ProductStudio: React.FC<ProductStudioProps> = ({
         </div>
       </div>
 
-      {/* Semantic Description & Detailed Technical Breakdown in Obsidian Glass */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-[#0B0B0D]/90 border border-[#D6B36A]/20 shadow-luxury-card text-left">
-        <h4 className="text-xs font-mono uppercase tracking-widest text-[#F4DFA6] font-bold mb-2 flex items-center gap-2">
-          <Sparkles className="w-3.5 h-3.5 text-[#D6B36A]" />
-          <span>AURA CRAFTSMANSHIP & CURATION NOTES</span>
+      {/* Semantic Description & Craftsmanship Breakdown */}
+      <div className="clean-card p-6 text-left">
+        <h4 className="text-xs font-bold uppercase tracking-wider text-purple-700 mb-2 flex items-center gap-2">
+          <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+          <span>Craftsmanship & Curation Insights</span>
         </h4>
-        <p className="text-sm sm:text-base text-[#EFE9DD] leading-relaxed font-sans mb-4">
+        <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-sans mb-4">
           {product.semanticDescription || product.description}
         </p>
 
         {product.useCases && product.useCases.length > 0 && (
-          <div className="flex flex-wrap gap-2 pt-4 border-t border-[#D6B36A]/12">
-            <span className="text-[10px] font-mono uppercase text-[#9D8148] font-bold self-center mr-1">
-              CURATED USE CASES:
+          <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
+            <span className="text-[10px] uppercase text-slate-400 font-bold mr-1">
+              Curated For:
             </span>
             {product.useCases.map((u, i) => (
-              <span key={i} className="px-3 py-1 rounded-xl bg-[#111113] border border-[#D6B36A]/20 text-xs font-mono text-[#E7CB8A]">
+              <span key={i} className="px-2.5 py-1 rounded-lg bg-slate-100 text-xs font-medium text-slate-700">
                 {u}
               </span>
             ))}

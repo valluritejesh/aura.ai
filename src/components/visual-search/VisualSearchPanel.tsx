@@ -128,7 +128,7 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         onClick={onClose}
-        className="fixed inset-0 bg-black/85 backdrop-blur-md transition-opacity"
+        className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
       />
 
       <motion.div
@@ -136,30 +136,28 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.95, y: 15 }}
         transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-        className="relative w-full max-w-lg rounded-3xl bg-[#0B0B0D]/95 border border-[#D6B36A]/35 shadow-2xl p-6 sm:p-8 z-10 my-8 text-[#F7F4EE]"
+        className="relative w-full max-w-lg rounded-3xl bg-white border border-slate-200 shadow-2xl p-6 sm:p-8 z-10 my-8 text-slate-900"
       >
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-full bg-[#111113] hover:bg-[#1C1C22] text-[#C8C2B5] hover:text-white transition-all border border-[#D6B36A]/20"
+          className="absolute top-5 right-5 p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-400 hover:text-slate-900 transition-all"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Header */}
         <div className="flex items-center gap-3.5 mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#D6B36A] via-[#F4DFA6] to-[#EFE9DD] p-0.5 shadow-glow-gold">
-            <div className="w-full h-full bg-[#050505] rounded-[14px] flex items-center justify-center">
-              <Camera className="w-6 h-6 text-[#F4DFA6]" />
-            </div>
+          <div className="w-11 h-11 rounded-2xl bg-purple-50 flex items-center justify-center text-purple-600">
+            <Camera className="w-6 h-6" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-lg font-bold text-[#F7F4EE] font-display">Visual AI Search</h3>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#D6B36A]/10 text-[#F4DFA6] border border-[#D6B36A]/30">
-                Multimodal Vision
+              <h3 className="text-lg font-bold text-slate-900 tracking-tight">Visual Search</h3>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-200">
+                Multimodal AI
               </span>
             </div>
-            <p className="text-xs text-[#9D8148]">Search by image, silhouette, or visual reference</p>
+            <p className="text-xs text-slate-500">Search by product image, photo, or visual style</p>
           </div>
         </div>
 
@@ -170,10 +168,10 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
             onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-3xl p-8 text-center cursor-pointer transition-all ${
+            className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all ${
               isDragging
-                ? 'border-[#D6B36A] bg-[#D6B36A]/10'
-                : 'border-[#D6B36A]/25 hover:border-[#D6B36A]/60 bg-[#111113]/60 hover:bg-[#111113]/90'
+                ? 'border-purple-600 bg-purple-50/50'
+                : 'border-slate-300 hover:border-purple-400 bg-slate-50/50 hover:bg-purple-50/20'
             }`}
           >
             <input
@@ -183,22 +181,22 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
               className="hidden"
               onChange={e => e.target.files?.[0] && handleFileSelected(e.target.files[0])}
             />
-            <div className="w-14 h-14 rounded-2xl bg-[#151518] mx-auto flex items-center justify-center mb-3 text-[#D6B36A] border border-[#D6B36A]/20">
+            <div className="w-12 h-12 rounded-2xl bg-purple-50 mx-auto flex items-center justify-center mb-3 text-purple-600">
               <Upload className="w-6 h-6" />
             </div>
-            <h4 className="text-sm font-bold text-[#F7F4EE] mb-1">
+            <h4 className="text-sm font-bold text-slate-900 mb-1">
               Drag & Drop product reference image
             </h4>
-            <p className="text-xs text-[#9E988C] mb-3">
-              or paste directly from clipboard (<kbd className="font-mono bg-[#151518] px-1.5 py-0.5 rounded text-[10px] text-[#F4DFA6] border border-[#D6B36A]/20">Ctrl+V</kbd>)
+            <p className="text-xs text-slate-500 mb-3">
+              or paste directly from clipboard (<kbd className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-[10px] text-slate-700 border border-slate-200">Ctrl+V</kbd>)
             </p>
-            <span className="inline-block px-3.5 py-1 rounded-full bg-[#151518] text-[11px] text-[#EFE9DD] font-semibold border border-[#D6B36A]/20">
+            <span className="inline-block px-3 py-1 rounded-full bg-white text-xs font-semibold text-purple-700 border border-purple-200 shadow-2xs">
               Browse Files (PNG, JPG, WEBP)
             </span>
           </div>
         ) : (
           <div className="space-y-4 mb-4">
-            <div className="relative rounded-2xl overflow-hidden border border-[#D6B36A]/40 bg-[#050505] flex items-center justify-center h-48">
+            <div className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center h-48">
               <img
                 src={imagePreview}
                 alt="Upload preview"
@@ -209,19 +207,19 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
                   setImagePreview(null);
                   setImageName('');
                 }}
-                className="absolute top-3 right-3 p-1.5 rounded-full bg-black/80 hover:bg-black text-[#C8C2B5] hover:text-white transition-all border border-[#D6B36A]/20"
+                className="absolute top-3 right-3 p-1.5 rounded-full bg-slate-900/80 hover:bg-slate-900 text-white transition-all shadow-xs"
                 title="Remove image"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="flex items-center justify-between text-xs text-[#9D8148] px-1">
-              <span className="truncate max-w-[240px] font-mono text-[11px] text-[#EFE9DD]">
+            <div className="flex items-center justify-between text-xs text-slate-500 px-1">
+              <span className="truncate max-w-[240px] text-[11px] font-medium text-slate-700">
                 {imageName || 'Pasted Image'}
               </span>
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="text-[#F4DFA6] hover:underline flex items-center gap-1 font-semibold"
+                className="text-purple-600 hover:underline flex items-center gap-1 font-semibold"
               >
                 <RefreshCw className="w-3 h-3" /> Replace
               </button>
@@ -236,42 +234,31 @@ export const VisualSearchPanel: React.FC<VisualSearchPanelProps> = ({ isOpen, on
           </div>
         )}
 
-        {/* Optional Text Filter (Multimodal Mode C) */}
+        {/* Optional Text Filter */}
         {imagePreview && (
-          <div className="mt-4 mb-6">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#C8C2B5] mb-1.5">
-              Add Text Request (Optional)
-            </label>
-            <input
-              type="text"
-              value={customPrompt}
-              onChange={e => setCustomPrompt(e.target.value)}
-              placeholder="e.g., 'Find something similar under ₹7,000 in black'..."
-              className="w-full px-4 py-2.5 rounded-xl glass-input text-xs text-[#F7F4EE] placeholder-[#68542A] focus:outline-none"
-            />
-          </div>
-        )}
+          <div className="mt-4 space-y-3">
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                Refine with Text Constraints (Optional)
+              </label>
+              <input
+                type="text"
+                value={customPrompt}
+                onChange={e => setCustomPrompt(e.target.value)}
+                placeholder="e.g. under ₹8000 in black size 9"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-purple-500 focus:bg-white"
+              />
+            </div>
 
-        {/* Action Button */}
-        {imagePreview && (
-          <button
-            onClick={handleExecuteSearch}
-            disabled={isProcessing}
-            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#F4DFA6] via-[#D6B36A] to-[#9D8148] text-[#050505] text-xs font-extrabold shadow-glow-gold flex items-center justify-center gap-2 transition-all disabled:opacity-50"
-          >
-            {isProcessing ? (
-              <>
-                <Sparkles className="w-4 h-4 animate-spin text-[#050505]" />
-                <span>Analyzing Visual Features & Matching...</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-4 h-4" />
-                <span>Find Visually Similar Products</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
-          </button>
+            <button
+              onClick={handleExecuteSearch}
+              disabled={isProcessing}
+              className="w-full py-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs sm:text-sm transition-all shadow-sm flex items-center justify-center gap-2"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>{isProcessing ? 'Analyzing Image...' : 'Search Matching Inventory'}</span>
+            </button>
+          </div>
         )}
       </motion.div>
     </div>

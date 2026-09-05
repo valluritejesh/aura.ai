@@ -2,7 +2,6 @@ import React from 'react';
 import { Check, ShoppingBag, Heart, Sparkles, Box, ShieldCheck } from 'lucide-react';
 import { Product } from '../../types';
 import { useShop } from '../../context/ShopContext';
-import { MatchScoreGauge } from '../discovery/MatchScoreGauge';
 
 interface VariantDeckProps {
   product: Product;
@@ -32,15 +31,15 @@ export const VariantDeck: React.FC<VariantDeckProps> = ({
   );
 
   const colors = product.colors && product.colors.length > 0 ? product.colors : [
-    { name: 'Standard Obsidian', hex: '#111111' },
-    { name: 'Pure Platinum', hex: '#E5E7EB' }
+    { name: 'Standard Charcoal', hex: '#1E293B' },
+    { name: 'Pure White', hex: '#F8FAFC' }
   ];
 
   const sizes = product.availableSizes && product.availableSizes.length > 0 ? product.availableSizes : (
     product.sizes && product.sizes.length > 0 ? product.sizes.map(s => typeof s === 'string' ? s : s.size) : ['Standard']
   );
 
-  const materials = product.materials && product.materials.length > 0 ? product.materials : [product.material || 'Engineered Performance Composite'];
+  const materials = product.materials && product.materials.length > 0 ? product.materials : [product.material || 'Premium Engineered Cotton'];
 
   const score = product.aiScore || (product.popularityScore ? Math.min(99, Math.round(product.popularityScore * 0.95) + 5) : 96);
   const discountVal = product.discountPercentage || product.discountPercent || 0;
@@ -53,38 +52,41 @@ export const VariantDeck: React.FC<VariantDeckProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-6 p-6 sm:p-8 rounded-3xl bg-[#0B0B0D]/95 border border-[#D6B36A]/25 shadow-luxury-card text-left">
+    <div className="clean-card p-6 sm:p-7 space-y-5 text-left bg-white">
       {/* Brand & Match Score Header */}
-      <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#D6B36A]/15">
+      <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-xs font-mono font-bold text-[#D6B36A] uppercase tracking-widest">
+            <span className="text-xs font-bold text-purple-600 uppercase tracking-wider">
               {product.brand}
             </span>
-            <span className="text-[#9D8148]">&bull;</span>
-            <span className="text-xs font-mono text-[#9E988C]">
+            <span className="text-slate-300">&bull;</span>
+            <span className="text-xs text-slate-400">
               SKU: {product.sku || `AUR-${product.productId}`}
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#F7F4EE] font-display tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
             {product.name}
           </h1>
         </div>
 
-        <MatchScoreGauge score={score} size="md" />
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs">
+          <Sparkles className="w-3.5 h-3.5" />
+          <span>{score}% Match</span>
+        </span>
       </div>
 
       {/* Pricing Header */}
       <div className="flex items-baseline gap-3">
-        <span className="text-3xl sm:text-4xl font-black text-[#F7F4EE] font-mono">
+        <span className="text-2xl sm:text-3xl font-bold text-slate-900">
           {formatPrice(product.price)}
         </span>
         {discountVal > 0 && product.originalPrice && (
           <>
-            <span className="text-base text-[#9D8148] line-through font-mono">
+            <span className="text-sm text-slate-400 line-through">
               {formatPrice(product.originalPrice)}
             </span>
-            <span className="px-2.5 py-0.5 rounded-full bg-[#D6B36A]/15 border border-[#D6B36A]/40 text-[#F4DFA6] font-mono text-xs font-bold">
+            <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-xs font-bold">
               -{discountVal}%
             </span>
           </>
@@ -93,32 +95,32 @@ export const VariantDeck: React.FC<VariantDeckProps> = ({
 
       {/* Colorway Switcher */}
       <div>
-        <div className="flex justify-between text-xs font-mono mb-2.5">
-          <span className="text-[#9D8148] font-bold uppercase tracking-wider">COLORWAY FINISH:</span>
-          <span className="text-[#F4DFA6] font-bold">{selectedColor}</span>
+        <div className="flex justify-between text-xs mb-2">
+          <span className="text-slate-500 font-semibold uppercase">Colorway:</span>
+          <span className="text-slate-900 font-bold">{selectedColor}</span>
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          {colors.map((c: any) => {
-            const colName = typeof c === 'string' ? c : c.name;
-            const colHex = typeof c === 'string' ? '#333333' : c.hex;
-            const isSelected = selectedColor === colName;
+        <div className="flex flex-wrap gap-2">
+          {colors.map((c, idx) => {
+            const name = typeof c === 'string' ? c : c.name;
+            const hex = typeof c === 'string' ? '#6B7280' : c.hex;
+            const isSelected = selectedColor === name;
+
             return (
               <button
-                key={colName}
-                type="button"
-                onClick={() => onColorChange(colName)}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all text-xs font-mono ${
+                key={idx}
+                onClick={() => onColorChange(name)}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-medium transition-all ${
                   isSelected
-                    ? 'bg-[#151518] border-[#D6B36A] text-[#F7F4EE] shadow-glow-gold'
-                    : 'bg-[#111113] border-[#D6B36A]/20 text-[#C8C2B5] hover:border-[#D6B36A]/50'
+                    ? 'border-purple-600 bg-purple-50 text-purple-700 font-semibold shadow-xs'
+                    : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                 }`}
               >
                 <span
-                  className="w-3.5 h-3.5 rounded-full border border-white/20 shadow-sm"
-                  style={{ backgroundColor: colHex }}
+                  className="w-3 h-3 rounded-full border border-slate-300 shadow-2xs"
+                  style={{ backgroundColor: hex }}
                 />
-                <span>{colName}</span>
-                {isSelected && <Check className="w-3 h-3 text-[#D6B36A]" />}
+                <span>{name}</span>
+                {isSelected && <Check className="w-3 h-3 text-purple-600" />}
               </button>
             );
           })}
@@ -127,22 +129,21 @@ export const VariantDeck: React.FC<VariantDeckProps> = ({
 
       {/* Sizing Deck */}
       <div>
-        <div className="flex justify-between text-xs font-mono mb-2.5">
-          <span className="text-[#9D8148] font-bold uppercase tracking-wider">SELECT PROPORTION / SIZE:</span>
-          <span className="text-[#F4DFA6] font-bold">{selectedSize}</span>
+        <div className="flex justify-between text-xs mb-2">
+          <span className="text-slate-500 font-semibold uppercase">Size Option:</span>
+          <span className="text-slate-900 font-bold">{selectedSize}</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          {sizes.map((s: string) => {
+          {sizes.map((s, idx) => {
             const isSelected = selectedSize === s;
             return (
               <button
-                key={s}
-                type="button"
+                key={idx}
                 onClick={() => onSizeChange(s)}
-                className={`min-w-[44px] h-10 px-3 rounded-xl border font-mono text-xs font-bold transition-all ${
+                className={`min-w-10 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all ${
                   isSelected
-                    ? 'bg-[#D6B36A] text-[#050505] border-[#D6B36A] shadow-glow-gold'
-                    : 'bg-[#111113] border-[#D6B36A]/20 text-[#C8C2B5] hover:border-[#D6B36A]/50 hover:text-white'
+                    ? 'border-purple-600 bg-purple-600 text-white shadow-xs'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
                 }`}
               >
                 {s}
@@ -152,25 +153,24 @@ export const VariantDeck: React.FC<VariantDeckProps> = ({
         </div>
       </div>
 
-      {/* Material & Craftsmanship */}
+      {/* Material Finishes */}
       {materials.length > 0 && (
         <div>
-          <div className="flex justify-between text-xs font-mono mb-2.5">
-            <span className="text-[#9D8148] font-bold uppercase tracking-wider">MATERIAL COMPOSITION:</span>
-            <span className="text-[#EFE9DD] font-bold">{selectedMaterial}</span>
+          <div className="flex justify-between text-xs mb-2">
+            <span className="text-slate-500 font-semibold uppercase">Material Fabric:</span>
+            <span className="text-slate-900 font-bold">{selectedMaterial}</span>
           </div>
           <div className="flex flex-wrap gap-2">
-            {materials.map((m: string) => {
+            {materials.map((m, idx) => {
               const isSelected = selectedMaterial === m;
               return (
                 <button
-                  key={m}
-                  type="button"
+                  key={idx}
                   onClick={() => onMaterialChange(m)}
-                  className={`px-3 py-1.5 rounded-xl border font-mono text-xs transition-all ${
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-all ${
                     isSelected
-                      ? 'bg-[#151518] border-[#D6B36A] text-[#F4DFA6] shadow-sm'
-                      : 'bg-[#111113] border-[#D6B36A]/20 text-[#9E988C] hover:text-[#EFE9DD]'
+                      ? 'border-purple-600 bg-purple-50 text-purple-700 font-semibold shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
                   }`}
                 >
                   {m}
@@ -181,36 +181,36 @@ export const VariantDeck: React.FC<VariantDeckProps> = ({
         </div>
       )}
 
-      {/* Inventory & Fulfillment Assurance */}
-      <div className="p-3.5 rounded-2xl bg-[#050505] border border-[#D6B36A]/15 flex items-center justify-between text-xs font-mono">
-        <div className="flex items-center gap-2 text-emerald-400">
-          <ShieldCheck className="w-4 h-4 text-[#D6B36A]" />
-          <span>Fulfillment Verified via Hyderabad Regional DC</span>
-        </div>
-        <span className="text-[#9D8148] uppercase text-[10px] font-bold">1-2 DAYS DISPATCH</span>
-      </div>
-
-      {/* Action Deck: Add to Bag + Wishlist */}
-      <div className="flex gap-3 pt-2">
-        <button
-          onClick={handleAdd}
-          className="flex-1 py-4 rounded-2xl bg-gradient-to-r from-[#F4DFA6] via-[#D6B36A] to-[#9D8148] text-[#050505] font-extrabold text-sm tracking-wider uppercase shadow-glow-gold hover:brightness-110 flex items-center justify-center gap-2 transition-all"
-        >
-          <ShoppingBag className="w-4 h-4" />
-          <span>ADD TO DISCOVERY BAG</span>
-        </button>
-
+      {/* Action Buttons */}
+      <div className="flex gap-3 pt-3">
         <button
           onClick={() => toggleWishlist(product)}
-          className={`p-4 rounded-2xl border transition-all ${
+          className={`p-3 rounded-xl border transition-all ${
             isFavorited
-              ? 'bg-rose-500 text-white border-rose-400 shadow-[0_0_15px_rgba(244,63,94,0.5)]'
-              : 'bg-[#111113] border-[#D6B36A]/25 text-[#EFE9DD] hover:text-[#F4DFA6] hover:border-[#D6B36A]'
+              ? 'bg-rose-50 text-rose-500 border-rose-200'
+              : 'border-slate-200 text-slate-400 hover:text-rose-500 hover:bg-slate-50'
           }`}
           title="Save to Wishlist"
         >
           <Heart className={`w-5 h-5 ${isFavorited ? 'fill-current' : ''}`} />
         </button>
+
+        <button
+          onClick={handleAdd}
+          className="flex-1 py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-sm"
+        >
+          <ShoppingBag className="w-4 h-4" />
+          <span>Add to Shopping Bag</span>
+        </button>
+      </div>
+
+      {/* Authoritative ERP Stock Assurance */}
+      <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-[11px] text-slate-500">
+        <div className="flex items-center gap-1.5 text-emerald-700 font-semibold">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+          <span>In Stock & Ready for Express Dispatch</span>
+        </div>
+        <span className="font-mono text-[10px] text-slate-400">ERP Verified</span>
       </div>
     </div>
   );
